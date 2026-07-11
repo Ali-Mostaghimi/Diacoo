@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { FormStatus, ProfileDraft } from '../types'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { buildRecurringAlarmPreview, diacooNative } from '../lib/diacooNative'
@@ -14,7 +15,7 @@ const steps = [
   { title: 'مرور برنامه', short: 'مرور' },
 ]
 
-const mealFields = [
+const mealFields: Array<{ key: keyof ProfileDraft; label: string; helper: string }> = [
   { key: 'breakfastTime', label: 'صبحانه', helper: 'زمان معمول صبحانه' },
   { key: 'lunchTime', label: 'ناهار', helper: 'زمان معمول ناهار' },
   { key: 'dinnerTime', label: 'شام', helper: 'زمان معمول شام' },
@@ -22,7 +23,7 @@ const mealFields = [
   { key: 'eveningStressTime', label: 'حال روحی عصر', helper: 'پیشنهاد: نزدیک شب' },
 ]
 
-const doseFields = [
+const doseFields: Array<{ key: keyof ProfileDraft; label: string }> = [
   { key: 'lantusDose', label: 'دوز معمول لنتوس' },
   { key: 'novorapidBreakfastDose', label: 'نوورپید صبحانه' },
   { key: 'novorapidLunchDose', label: 'نوورپید ناهار' },
@@ -35,7 +36,7 @@ export function OnboardingPage() {
   const profileDraft = useAppStore((state) => state.profileDraft)
   const setBridgeStatus = useAppStore((state) => state.setBridgeStatus)
   const setProfileField = useAppStore((state) => state.setProfileField)
-  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
+  const [status, setStatus] = useState<FormStatus>({ loading: false, message: '', type: '' })
   const alarmPreview = buildRecurringAlarmPreview(profileDraft)
 
   async function finishOnboarding() {
@@ -191,7 +192,9 @@ export function OnboardingPage() {
   )
 }
 
-function TimeField({ label, helper, value, onChange }) {
+type FieldProps = { label: string; helper?: string; value: string; onChange: (value: string) => void }
+
+function TimeField({ label, helper, value, onChange }: FieldProps) {
   return (
     <label className="field-stack">
       <span className="field-label">{label}</span>
@@ -201,7 +204,7 @@ function TimeField({ label, helper, value, onChange }) {
   )
 }
 
-function NumberField({ label, value, onChange }) {
+function NumberField({ label, value, onChange }: Omit<FieldProps, 'helper'>) {
   return (
     <label className="field-stack">
       <span className="field-label">{label}</span>

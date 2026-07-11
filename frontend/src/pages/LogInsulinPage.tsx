@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
+import type { FormStatus } from '../types'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
 import { FormMessage } from '../components/FormMessage'
@@ -9,9 +11,9 @@ export function LogInsulinPage() {
   const [type, setType] = useState('novorapid')
   const [dose, setDose] = useState(6)
   const [time, setTime] = useState('08:10')
-  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
+  const [status, setStatus] = useState<FormStatus>({ loading: false, message: '', type: '' })
 
-  async function submit(event) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus({ loading: true, message: '', type: '' })
     try {

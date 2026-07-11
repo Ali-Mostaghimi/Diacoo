@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import type { IconName } from '../components/Icon'
 import { SectionCard } from '../components/SectionCard'
 import { buildRecurringAlarmPreview, diacooNative } from '../lib/diacooNative'
 import { useAppStore } from '../store/useAppStore'
 
-const quickActions = [
+const quickActions: Array<{ to: string; label: string; icon: IconName; tone: string }> = [
   { to: '/log/glucose', label: 'قند خون', icon: 'glucose', tone: 'green' },
   { to: '/log/meal', label: 'غذا', icon: 'meal', tone: 'orange' },
   { to: '/log/insulin', label: 'انسولین', icon: 'insulin', tone: 'blue' },

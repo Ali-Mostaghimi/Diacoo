@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 const paths = {
   home: <><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M9.5 20v-6h5v6" /></>,
   glucose: <><path d="M12 3s6 6.3 6 11a6 6 0 0 1-12 0c0-4.7 6-11 6-11Z" /><path d="M9.5 15.5c.7 1 1.5 1.5 2.5 1.5" /></>,
@@ -16,9 +18,13 @@ const paths = {
   plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
   minus: <path d="M5 12h14" />,
   edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></>,
-}
+} satisfies Record<string, ReactNode>
 
-export function Icon({ name, size = 22, className = '' }) {
+export type IconName = keyof typeof paths
+
+type IconProps = { name: IconName; size?: number; className?: string }
+
+export function Icon({ name, size = 22, className = '' }: IconProps) {
   const isDirectionalChevron = name === 'chevronLeft' || name === 'chevronRight'
 
   return (

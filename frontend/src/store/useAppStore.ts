@@ -1,5 +1,20 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { ProfileDraft } from '../types'
+
+type BridgeStatus = 'android-bridge' | 'browser-fallback'
+
+type AppState = {
+  authToken: string
+  refreshToken: string
+  bridgeStatus: BridgeStatus
+  profileDraft: ProfileDraft
+  setAuthToken: (authToken: string) => void
+  setAuthTokens: (authToken: string, refreshToken: string) => void
+  clearAuth: () => void
+  setBridgeStatus: (bridgeStatus: BridgeStatus) => void
+  setProfileField: <K extends keyof ProfileDraft>(field: K, value: ProfileDraft[K]) => void
+}
 
 const defaultProfile = {
   wakeTime: '07:00',
@@ -17,7 +32,7 @@ const defaultProfile = {
   timezone: 'Asia/Tehran',
 }
 
-export const useAppStore = create(
+export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       authToken: '',

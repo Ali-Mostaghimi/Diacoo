@@ -1,6 +1,9 @@
 import { Icon } from './Icon'
+import type { IconName } from './Icon'
 
-export function LogPageHeader({ icon, title, description, tone = 'green' }) {
+type LogPageHeaderProps = { icon: IconName; title: string; description: string; tone?: string }
+
+export function LogPageHeader({ icon, title, description, tone = 'green' }: LogPageHeaderProps) {
   return (
     <header className="page-header fade-up">
       <div className={`page-header-icon tone-${tone}`}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiClient, getApiError } from '../lib/api'
 import { useAppStore } from '../store/useAppStore'
@@ -10,9 +11,10 @@ export function AuthPage() {
   const [form, setForm] = useState({ username: '', password: '', first_name: '', email: '' })
   const [status, setStatus] = useState({ loading: false, error: '' })
 
-  const setField = (field) => (event) => setForm({ ...form, [field]: event.target.value })
+  const setField = (field: keyof typeof form) => (event: ChangeEvent<HTMLInputElement>) =>
+    setForm({ ...form, [field]: event.target.value })
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus({ loading: true, error: '' })
     try {
@@ -38,7 +40,7 @@ export function AuthPage() {
         {registering ? <label className="field-stack"><span className="field-label">نام</span><input required value={form.first_name} onChange={setField('first_name')} /></label> : null}
         <label className="field-stack"><span className="field-label">نام کاربری</span><input required autoComplete="username" value={form.username} onChange={setField('username')} /></label>
         {registering ? <label className="field-stack"><span className="field-label">ایمیل</span><input type="email" value={form.email} onChange={setField('email')} /></label> : null}
-        <label className="field-stack"><span className="field-label">رمز عبور</span><input required minLength="8" type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={form.password} onChange={setField('password')} /></label>
+        <label className="field-stack"><span className="field-label">رمز عبور</span><input required minLength={8} type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={form.password} onChange={setField('password')} /></label>
         {status.error ? <p className="form-message error">{status.error}</p> : null}
         <button className="primary-button" disabled={status.loading}>{status.loading ? 'کمی صبر کن…' : registering ? 'ثبت‌نام و ادامه' : 'ورود'}</button>
         <button className="text-button auth-switch" type="button" onClick={() => setRegistering(!registering)}>{registering ? 'حساب دارم؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>

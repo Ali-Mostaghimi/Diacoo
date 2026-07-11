@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from './Icon'
+import type { IconName } from './Icon'
 
-const navItems = [
+const navItems: Array<{ label: string; to: string; icon: IconName }> = [
   { label: 'امروز', to: '/dashboard', icon: 'home' },
   { label: 'قند خون', to: '/log/glucose', icon: 'glucose' },
   { label: 'غذا', to: '/log/meal', icon: 'meal' },

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
+import type { FormStatus } from '../types'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
 import { FormMessage } from '../components/FormMessage'
@@ -12,17 +14,17 @@ export function LogMealPage() {
   const [meal, setMeal] = useState('lunch')
   const [carbs, setCarbs] = useState(3)
   const [time, setTime] = useState('13:00')
-  const [image, setImage] = useState(null)
-  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
+  const [image, setImage] = useState<File | null>(null)
+  const [status, setStatus] = useState<FormStatus>({ loading: false, message: '', type: '' })
 
-  async function submit(event) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData()
     data.append('meal', meal)
-    data.append('carbs', carbs)
+    data.append('carbs', String(carbs))
     data.append('time', time)
-    data.append('image', image)
+    if (image) data.append('image', image)
     setStatus({ loading: true, message: '', type: '' })
     try {
       await trackingApi.meal(data)
@@ -63,7 +65,7 @@ export function LogMealPage() {
         </div>
 
         <label className="photo-dropzone">
-          <input required type="file" accept="image/*" onChange={(event) => setImage(event.target.files[0] || null)} />
+          <input required type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} />
           <span className="photo-icon"><Icon name="camera" size={25} /></span>
           <strong>عکس غذا را اضافه کن</strong>
           <small>برای ثبت دقیق‌تر وعده لازم است</small>

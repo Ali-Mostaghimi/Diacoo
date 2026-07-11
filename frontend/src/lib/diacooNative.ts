@@ -1,14 +1,16 @@
+import type { Alarm, ProfileDraft } from '../types'
+
 const FALLBACK_ALARMS_KEY = 'diacoo:fallback-alarms'
 
 function hasBridge() {
   return typeof window !== 'undefined' && typeof window.DiacooNative !== 'undefined'
 }
 
-function encodePayload(payload) {
+function encodePayload(payload: unknown) {
   return typeof payload === 'string' ? payload : JSON.stringify(payload)
 }
 
-function readFallbackAlarms() {
+function readFallbackAlarms(): Alarm[] {
   if (typeof window === 'undefined') {
     return []
   }
@@ -17,13 +19,13 @@ function readFallbackAlarms() {
   return rawValue ? JSON.parse(rawValue) : []
 }
 
-function writeFallbackAlarms(alarms) {
+function writeFallbackAlarms(alarms: Alarm[]) {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(FALLBACK_ALARMS_KEY, JSON.stringify(alarms))
   }
 }
 
-function formatTime(timeText, minuteDelta = 0) {
+function formatTime(timeText: string, minuteDelta = 0) {
   if (!timeText) {
     return ''
   }
@@ -36,7 +38,7 @@ function formatTime(timeText, minuteDelta = 0) {
   return `${nextHours}:${nextMinutes}`
 }
 
-export function buildRecurringAlarmPreview(profile) {
+export function buildRecurringAlarmPreview(profile: ProfileDraft): Array<Required<Pick<Alarm, 'id' | 'type'>> & { label: string; time: string }> {
   return [
     { id: 'glucose_fasting', label: 'قند ناشتا', time: profile.wakeTime, type: 'glucose' },
     { id: 'glucose_after_breakfast', label: 'قند ۲ ساعت بعد صبحانه', time: formatTime(profile.breakfastTime, 120), type: 'glucose' },
@@ -56,9 +58,9 @@ export const diacooNative = {
     return hasBridge()
   },
 
-  scheduleAlarm(alarm) {
+  scheduleAlarm(alarm: Alarm) {
     if (hasBridge()) {
-      return window.DiacooNative.scheduleAlarm(encodePayload(alarm))
+      return window.DiacooNative!.scheduleAlarm(encodePayload(alarm))
     }
 
     const alarms = readFallbackAlarms()
@@ -66,27 +68,28 @@ export const diacooNative = {
     return 'browser-fallback'
   },
 
-  scheduleAlarms(alarms) {
+  scheduleAlarms(alarms: Alarm[]) {
     if (hasBridge()) {
-      return window.DiacooNative.scheduleAlarm(encodePayload(alarms))
+      return window.DiacooNative!.scheduleAlarm(encodePayload(alarms))
     }
 
     writeFallbackAlarms(alarms)
     return 'browser-fallback'
   },
 
-  cancelAlarm(id) {
+  cancelAlarm(id: string) {
     if (hasBridge()) {
-      return window.DiacooNative.cancelAlarm(id)
+      return window.DiacooNative!.cancelAlarm(id)
     }
 
     writeFallbackAlarms(readFallbackAlarms().filter((alarm) => alarm.id !== id))
     return 'browser-fallback'
   },
 
-  rescheduleAlarm(alarm) {
-    if (hasBridge() && typeof window.DiacooNative.rescheduleAlarm === 'function') {
-      return window.DiacooNative.rescheduleAlarm(encodePayload(alarm))
+  rescheduleAlarm(alarm: Alarm) {
+    const bridge = window.DiacooNative
+    if (bridge && typeof bridge.rescheduleAlarm === 'function') {
+      return bridge.rescheduleAlarm(encodePayload(alarm))
     }
 
     const alarms = readFallbackAlarms().map((item) =>
@@ -96,9 +99,9 @@ export const diacooNative = {
     return 'browser-fallback'
   },
 
-  showNotification(payload) {
+  showNotification(payload: { title: string; body: string }) {
     if (hasBridge()) {
-      return window.DiacooNative.showNotification(encodePayload(payload))
+      return window.DiacooNative!.showNotification(encodePayload(payload))
     }
 
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -114,7 +117,7 @@ export const diacooNative = {
 
   requestExactAlarmPermission() {
     if (hasBridge()) {
-      return window.DiacooNative.requestExactAlarmPermission()
+      return window.DiacooNative!.requestExactAlarmPermission()
     }
 
     return 'browser-fallback'
