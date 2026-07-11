@@ -1,1 +1,8 @@
 diacoo-venv/
+__pycache__/
+*.py[cod]
+.env
+media/
+staticfiles/
+.DS_Store
+.idea
