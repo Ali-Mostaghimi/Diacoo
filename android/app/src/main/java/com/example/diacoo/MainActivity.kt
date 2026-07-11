@@ -87,10 +87,10 @@ class MainActivity : ComponentActivity() {
         return WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.allowFileAccess = true
+            settings.allowFileAccess = false
             settings.allowContentAccess = true
-            settings.allowFileAccessFromFileURLs = true
-            settings.allowUniversalAccessFromFileURLs = true
+            settings.allowFileAccessFromFileURLs = false
+            settings.allowUniversalAccessFromFileURLs = false
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
@@ -106,13 +106,13 @@ class MainActivity : ComponentActivity() {
 
             val isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
             WebView.setWebContentsDebuggingEnabled(isDebuggable)
-            loadUrl(BASE_ASSET_URL)
+            loadUrl(WEB_APP_URL)
         }
     }
 
     private fun handleIncomingRoute(intent: Intent?) {
         val route = intent?.getStringExtra(EXTRA_ROUTE) ?: return
-        val targetUrl = "$BASE_ASSET_URL$route"
+        val targetUrl = "${WEB_APP_URL.trimEnd('/')}/${route.trimStart('/')}"
         if (webView.url != targetUrl) {
             webView.loadUrl(targetUrl)
         }
@@ -133,7 +133,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val BRIDGE_NAME = "DiacooNative"
-        const val BASE_ASSET_URL = "file:///android_asset/diacoo/index.html"
+        // 10.0.2.2 maps to the development machine from the Android emulator.
+        const val WEB_APP_URL = "http://10.0.2.2/"
         const val EXTRA_ROUTE = "diacoo_route"
     }
 }
