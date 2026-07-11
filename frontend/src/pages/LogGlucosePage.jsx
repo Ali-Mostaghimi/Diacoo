@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
+import { FormMessage } from '../components/FormMessage'
+import { getApiError } from '../lib/api'
+import { trackingApi } from '../lib/trackingApi'
 
 const glucoseTags = [
   ['fasting', 'ناشتا'],
@@ -15,20 +18,35 @@ const glucoseTags = [
 export function LogGlucosePage() {
   const [tag, setTag] = useState('fasting')
   const [quality, setQuality] = useState(4)
+  const [value, setValue] = useState('')
+  const [time, setTime] = useState('07:05')
+  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
+
+  async function submit(event) {
+    event.preventDefault()
+    setStatus({ loading: true, message: '', type: '' })
+    try {
+      await trackingApi.glucose({ value: Number(value), time, tag, sleep_quality: tag === 'fasting' ? quality : null })
+      setStatus({ loading: false, message: 'قند خون با موفقیت ثبت شد.', type: 'success' })
+      setValue('')
+    } catch (error) {
+      setStatus({ loading: false, message: getApiError(error), type: 'error' })
+    }
+  }
 
   return (
     <div className="log-page space-y-5">
       <LogPageHeader icon="glucose" title="ثبت قند خون" description="اندازه‌گیری جدید را وارد کن" />
 
-      <section className="form-card fade-up delay-1">
+      <form className="form-card fade-up delay-1" onSubmit={submit}>
         <label className="field-stack prominent-field">
           <span className="field-label">مقدار قند خون</span>
-          <span className="value-input"><input inputMode="numeric" min="40" max="500" type="number" placeholder="105" /><span>mg/dL</span></span>
+          <span className="value-input"><input required inputMode="numeric" min="40" max="500" type="number" placeholder="105" value={value} onChange={(event) => setValue(event.target.value)} /><span>mg/dL</span></span>
         </label>
 
         <div className="field-stack">
           <span className="field-label">زمان اندازه‌گیری</span>
-          <span className="input-with-icon"><Icon name="clock" size={19} /><input type="time" defaultValue="07:05" /></span>
+          <span className="input-with-icon"><Icon name="clock" size={19} /><input required type="time" value={time} onChange={(event) => setTime(event.target.value)} /></span>
         </div>
 
         <div className="field-stack">
@@ -51,8 +69,9 @@ export function LogGlucosePage() {
           </div>
         ) : null}
 
-        <button className="primary-button form-submit" type="button"><Icon name="check" size={19} /> ثبت قند خون</button>
-      </section>
+        <FormMessage status={status} />
+        <button className="primary-button form-submit" disabled={status.loading}><Icon name="check" size={19} /> {status.loading ? 'در حال ثبت…' : 'ثبت قند خون'}</button>
+      </form>
     </div>
   )
 }

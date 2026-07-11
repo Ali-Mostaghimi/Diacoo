@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { buildRecurringAlarmPreview, diacooNative } from '../lib/diacooNative'
 import { useAppStore } from '../store/useAppStore'
+import { getApiError } from '../lib/api'
+import { trackingApi } from '../lib/trackingApi'
+import { FormMessage } from '../components/FormMessage'
 
 const steps = [
   { title: 'خواب و بیداری', short: 'خواب' },
@@ -32,9 +35,33 @@ export function OnboardingPage() {
   const profileDraft = useAppStore((state) => state.profileDraft)
   const setBridgeStatus = useAppStore((state) => state.setBridgeStatus)
   const setProfileField = useAppStore((state) => state.setProfileField)
+  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
   const alarmPreview = buildRecurringAlarmPreview(profileDraft)
 
-  function finishOnboarding() {
+  async function finishOnboarding() {
+    setStatus({ loading: true, message: '', type: '' })
+    const profile = {
+      wake_time: profileDraft.wakeTime,
+      sleep_time: profileDraft.sleepTime,
+      breakfast_time: profileDraft.breakfastTime,
+      lunch_time: profileDraft.lunchTime,
+      dinner_time: profileDraft.dinnerTime,
+      lantus_time: profileDraft.lantusTime,
+      morning_stress_time: profileDraft.morningStressTime,
+      evening_stress_time: profileDraft.eveningStressTime,
+      lantus_dose: profileDraft.lantusDose,
+      novorapid_breakfast_dose: profileDraft.novorapidBreakfastDose,
+      novorapid_lunch_dose: profileDraft.novorapidLunchDose,
+      novorapid_dinner_dose: profileDraft.novorapidDinnerDose,
+      timezone: profileDraft.timezone,
+      onboarding_completed: true,
+    }
+    try {
+      await trackingApi.profile(profile)
+    } catch (error) {
+      setStatus({ loading: false, message: getApiError(error), type: 'error' })
+      return
+    }
     const alarms = alarmPreview.map((alarm, index) => ({
       id: alarm.id,
       type: alarm.type,
@@ -154,8 +181,9 @@ export function OnboardingPage() {
       {renderStep()}
 
       <footer className="onboarding-footer">
-        <button className="primary-button" type="button" onClick={() => step === steps.length - 1 ? finishOnboarding() : setStep(step + 1)}>
-          {step === steps.length - 1 ? 'ذخیره و شروع' : 'ادامه'}
+        <FormMessage status={status} />
+        <button className="primary-button" disabled={status.loading} type="button" onClick={() => step === steps.length - 1 ? finishOnboarding() : setStep(step + 1)}>
+          {status.loading ? 'در حال ذخیره…' : step === steps.length - 1 ? 'ذخیره و شروع' : 'ادامه'}
           <Icon name="chevronLeft" size={19} />
         </button>
       </footer>

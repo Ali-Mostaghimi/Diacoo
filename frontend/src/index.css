@@ -423,6 +423,15 @@
 .auto-reminder span, .info-note span { margin-top: 3px; color: #5f756c; font-size: 0.62rem; line-height: 1.7; }
 .form-submit { margin-top: 2px; }
 
+.form-message { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 0.86rem; }
+.form-message.success { color: #16794a; background: #eaf8f0; }
+.form-message.error { color: #b42318; background: #fff0ee; }
+.primary-button:disabled { cursor: wait; opacity: 0.65; }
+.auth-page { max-width: 520px; margin-inline: auto; padding-top: 64px; }
+.auth-page .form-card { margin-top: 28px; }
+.auth-page input:not([type='time']) { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #e2e8f0; border-radius: 12px; font: inherit; }
+.auth-switch { width: 100%; text-align: center; }
+
 .dose-stepper { min-height: 95px; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 10px; padding: 12px; border-radius: 17px; background: var(--blue-soft); }
 .dose-stepper button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 13px; color: var(--blue); background: white; cursor: pointer; }
 .dose-stepper div { text-align: center; }

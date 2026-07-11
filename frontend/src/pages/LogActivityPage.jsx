@@ -1,15 +1,31 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
+import { FormMessage } from '../components/FormMessage'
+import { getApiError } from '../lib/api'
+import { trackingApi } from '../lib/trackingApi'
 
 export function LogActivityPage() {
   const [duration, setDuration] = useState(30)
   const [intensity, setIntensity] = useState('medium')
+  const [time, setTime] = useState('17:30')
+  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
+
+  async function submit(event) {
+    event.preventDefault()
+    setStatus({ loading: true, message: '', type: '' })
+    try {
+      await trackingApi.activity({ duration_minutes: duration, intensity, time })
+      setStatus({ loading: false, message: 'فعالیت با موفقیت ثبت شد.', type: 'success' })
+    } catch (error) {
+      setStatus({ loading: false, message: getApiError(error), type: 'error' })
+    }
+  }
 
   return (
     <div className="log-page space-y-5">
       <LogPageHeader icon="activity" title="ثبت فعالیت" description="فعالیت‌های بیشتر از ۱۵ دقیقه" tone="violet" />
-      <section className="form-card fade-up delay-1">
+      <form className="form-card fade-up delay-1" onSubmit={submit}>
         <div className="field-stack">
           <span className="field-label">مدت فعالیت</span>
           <div className="duration-value"><strong>{duration}</strong><span>دقیقه</span></div>
@@ -24,9 +40,10 @@ export function LogActivityPage() {
             ))}
           </div>
         </div>
-        <div className="field-stack"><span className="field-label">زمان شروع</span><span className="input-with-icon"><Icon name="clock" size={19} /><input type="time" defaultValue="17:30" /></span></div>
-        <button className="primary-button form-submit violet-button" type="button"><Icon name="check" size={19} /> ثبت فعالیت</button>
-      </section>
+        <div className="field-stack"><span className="field-label">زمان شروع</span><span className="input-with-icon"><Icon name="clock" size={19} /><input required type="time" value={time} onChange={(event) => setTime(event.target.value)} /></span></div>
+        <FormMessage status={status} />
+        <button className="primary-button form-submit violet-button" disabled={status.loading}><Icon name="check" size={19} /> {status.loading ? 'در حال ثبت…' : 'ثبت فعالیت'}</button>
+      </form>
     </div>
   )
 }

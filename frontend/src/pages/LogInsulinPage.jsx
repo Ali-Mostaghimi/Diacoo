@@ -1,15 +1,31 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
+import { FormMessage } from '../components/FormMessage'
+import { getApiError } from '../lib/api'
+import { trackingApi } from '../lib/trackingApi'
 
 export function LogInsulinPage() {
   const [type, setType] = useState('novorapid')
   const [dose, setDose] = useState(6)
+  const [time, setTime] = useState('08:10')
+  const [status, setStatus] = useState({ loading: false, message: '', type: '' })
+
+  async function submit(event) {
+    event.preventDefault()
+    setStatus({ loading: true, message: '', type: '' })
+    try {
+      await trackingApi.insulin({ type, amount: dose, time })
+      setStatus({ loading: false, message: 'انسولین با موفقیت ثبت شد.', type: 'success' })
+    } catch (error) {
+      setStatus({ loading: false, message: getApiError(error), type: 'error' })
+    }
+  }
 
   return (
     <div className="log-page space-y-5">
       <LogPageHeader icon="insulin" title="ثبت انسولین" description="نوع و دوز تزریق را وارد کن" tone="blue" />
-      <section className="form-card fade-up delay-1">
+      <form className="form-card fade-up delay-1" onSubmit={submit}>
         <div className="field-stack">
           <span className="field-label">نوع انسولین</span>
           <div className="choice-grid two">
@@ -27,9 +43,10 @@ export function LogInsulinPage() {
           </div>
         </div>
 
-        <div className="field-stack"><span className="field-label">زمان تزریق</span><span className="input-with-icon"><Icon name="clock" size={19} /><input type="time" defaultValue="08:10" /></span></div>
-        <button className="primary-button form-submit blue-button" type="button"><Icon name="check" size={19} /> ثبت انسولین</button>
-      </section>
+        <div className="field-stack"><span className="field-label">زمان تزریق</span><span className="input-with-icon"><Icon name="clock" size={19} /><input required type="time" value={time} onChange={(event) => setTime(event.target.value)} /></span></div>
+        <FormMessage status={status} />
+        <button className="primary-button form-submit blue-button" disabled={status.loading}><Icon name="check" size={19} /> {status.loading ? 'در حال ثبت…' : 'ثبت انسولین'}</button>
+      </form>
     </div>
   )
 }

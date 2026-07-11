@@ -21,9 +21,12 @@ export const useAppStore = create(
   persist(
     (set) => ({
       authToken: '',
+      refreshToken: '',
       bridgeStatus: 'browser-fallback',
       profileDraft: defaultProfile,
       setAuthToken: (authToken) => set({ authToken }),
+      setAuthTokens: (authToken, refreshToken) => set({ authToken, refreshToken }),
+      clearAuth: () => set({ authToken: '', refreshToken: '' }),
       setBridgeStatus: (bridgeStatus) => set({ bridgeStatus }),
       setProfileField: (field, value) =>
         set((state) => ({
@@ -37,6 +40,7 @@ export const useAppStore = create(
       name: 'diacoo-app-store',
       partialize: (state) => ({
         authToken: state.authToken,
+        refreshToken: state.refreshToken,
         bridgeStatus: state.bridgeStatus,
         profileDraft: state.profileDraft,
       }),

@@ -28,8 +28,8 @@ export function WelcomePage() {
       </div>
 
       <div className="welcome-actions">
-        <Link className="primary-button" to="/onboarding">
-          تنظیم برنامه روزانه
+        <Link className="primary-button" to="/auth">
+          ورود یا ساخت حساب
           <Icon name="chevronLeft" size={19} />
         </Link>
         <Link className="text-button" to="/dashboard">مشاهده نسخه آزمایشی</Link>
