@@ -1,47 +1,139 @@
 package com.example.diacoo
 
+import android.Manifest
+import android.app.AlarmManager
+import android.content.pm.ApplicationInfo
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.diacoo.ui.theme.DiacooTheme
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
+    private lateinit var webView: WebView
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            NativeEventBridge.dispatch(
+                "notificationPermission",
+                """{"granted":$granted}"""
+            )
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            DiacooTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+
+        NotificationHelper.ensureChannels(this)
+
+        webView = createWebView()
+        setContentView(
+            webView,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        maybeRequestNotificationPermission()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        NativeEventBridge.attach(webView)
+        handleIncomingRoute(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingRoute(intent)
+    }
+
+    override fun onDestroy() {
+        NativeEventBridge.detach(webView)
+        webView.removeJavascriptInterface(BRIDGE_NAME)
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    fun requestExactAlarmPermissionFromBridge() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (!alarmManager.canScheduleExactAlarms()) {
+                val intent = Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            }
+        }
+        maybeRequestNotificationPermission()
+    }
+
+    fun requestNotificationPermissionFromBridge() {
+        maybeRequestNotificationPermission()
+    }
+
+    private fun createWebView(): WebView {
+        return WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = true
+            settings.allowContentAccess = true
+            settings.allowFileAccessFromFileURLs = true
+            settings.allowUniversalAccessFromFileURLs = true
+            webChromeClient = WebChromeClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    handleIncomingRoute(intent)
                 }
+            }
+
+            addJavascriptInterface(
+                DiacooJavascriptBridge(this@MainActivity),
+                BRIDGE_NAME
+            )
+
+            val isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+            WebView.setWebContentsDebuggingEnabled(isDebuggable)
+            loadUrl(BASE_ASSET_URL)
+        }
+    }
+
+    private fun handleIncomingRoute(intent: Intent?) {
+        val route = intent?.getStringExtra(EXTRA_ROUTE) ?: return
+        val targetUrl = "$BASE_ASSET_URL$route"
+        if (webView.url != targetUrl) {
+            webView.loadUrl(targetUrl)
+        }
+    }
+
+    private fun maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val isGranted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (!isGranted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    DiacooTheme {
-        Greeting("Android")
+    companion object {
+        const val BRIDGE_NAME = "DiacooNative"
+        const val BASE_ASSET_URL = "file:///android_asset/diacoo/index.html"
+        const val EXTRA_ROUTE = "diacoo_route"
     }
 }
