@@ -19,13 +19,20 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "WEB_APP_URL", "\"http://10.0.2.2:8686/\"")
+        }
         release {
+            buildConfigField("String", "WEB_APP_URL", "\"\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+    buildFeatures {
+        buildConfig = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

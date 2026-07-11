@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         NativeEventBridge.detach(webView)
-        webView.removeJavascriptInterface(BRIDGE_NAME)
+        webView.removeJavascriptInterface(Constants.BRIDGE_NAME)
         webView.destroy()
         super.onDestroy()
     }
@@ -101,18 +101,22 @@ class MainActivity : ComponentActivity() {
 
             addJavascriptInterface(
                 DiacooJavascriptBridge(this@MainActivity),
-                BRIDGE_NAME
+                Constants.BRIDGE_NAME
             )
 
             val isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
             WebView.setWebContentsDebuggingEnabled(isDebuggable)
-            loadUrl(WEB_APP_URL)
+            if (Constants.WEB_APP_URL.isNotBlank()) {
+                loadUrl(Constants.WEB_APP_URL)
+            }
         }
     }
 
     private fun handleIncomingRoute(intent: Intent?) {
-        val route = intent?.getStringExtra(EXTRA_ROUTE) ?: return
-        val targetUrl = "${WEB_APP_URL.trimEnd('/')}/${route.trimStart('/')}"
+        val route = intent?.getStringExtra(Constants.EXTRA_ROUTE) ?: return
+        if (Constants.WEB_APP_URL.isBlank()) return
+
+        val targetUrl = "${Constants.WEB_APP_URL.trimEnd('/')}/${route.trimStart('/')}"
         if (webView.url != targetUrl) {
             webView.loadUrl(targetUrl)
         }
@@ -129,12 +133,5 @@ class MainActivity : ComponentActivity() {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-    }
-
-    companion object {
-        const val BRIDGE_NAME = "DiacooNative"
-        // 10.0.2.2 maps to the development machine from the Android emulator.
-        const val WEB_APP_URL = "http://10.0.2.2/"
-        const val EXTRA_ROUTE = "diacoo_route"
     }
 }

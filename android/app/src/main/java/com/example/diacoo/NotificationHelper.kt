@@ -31,7 +31,7 @@ object NotificationHelper {
     fun showNotification(context: Context, payload: AlarmPayload) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(MainActivity.EXTRA_ROUTE, payload.resolvedRoute())
+            putExtra(Constants.EXTRA_ROUTE, payload.resolvedRoute())
         }
 
         val pendingIntent = PendingIntent.getActivity(
