@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:android": "vite build && cp -R dist/. ../DiacooAndroid/app/src/main/assets/diacoo/",
     "lint": "eslint .",
     "preview": "vite preview"
   },
