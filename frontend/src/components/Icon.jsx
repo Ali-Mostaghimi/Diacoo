@@ -19,6 +19,8 @@ const paths = {
 }
 
 export function Icon({ name, size = 22, className = '' }) {
+  const isDirectionalChevron = name === 'chevronLeft' || name === 'chevronRight'
+
   return (
     <svg
       aria-hidden="true"
@@ -32,7 +34,9 @@ export function Icon({ name, size = 22, className = '' }) {
       strokeLinejoin="round"
       strokeWidth="1.8"
     >
-      {paths[name]}
+      <g transform={isDirectionalChevron ? 'rotate(180 12 12)' : undefined}>
+        {paths[name]}
+      </g>
     </svg>
   )
 }
