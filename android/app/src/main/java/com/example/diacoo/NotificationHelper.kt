@@ -18,10 +18,10 @@ object NotificationHelper {
         val channels = listOf(
             NotificationChannel("glucose", "Glucose reminders", NotificationManager.IMPORTANCE_HIGH),
             NotificationChannel("insulin", "Insulin reminders", NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel("meal", "Meal reminders", NotificationManager.IMPORTANCE_DEFAULT),
-            NotificationChannel("stress", "Stress reminders", NotificationManager.IMPORTANCE_DEFAULT),
-            NotificationChannel("activity", "Activity reminders", NotificationManager.IMPORTANCE_DEFAULT),
-            NotificationChannel("general", "General reminders", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel("meal", "Meal reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("stress", "Stress reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("activity", "Activity reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("general", "General reminders", NotificationManager.IMPORTANCE_HIGH)
         )
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
