@@ -1,4 +1,5 @@
-FROM python:3.12-slim
+ARG DOCKER_REGISTRY=docker-mirror.liara.ir
+FROM ${DOCKER_REGISTRY}/library/python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
