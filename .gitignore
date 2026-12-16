@@ -1,0 +1,25 @@
+# Environment and secrets
+.env
+*.keystore
+*.jks
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+*venv*/
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+# Node
+node_modules/
+dist/
+
+# Android
+.gradle/
+.kotlin/
+build/
+local.properties
