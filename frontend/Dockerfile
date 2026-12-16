@@ -1,4 +1,4 @@
-ARG DOCKER_REGISTRY=docker-mirror.liara.ir
+ARG DOCKER_REGISTRY=docker.io
 FROM ${DOCKER_REGISTRY}/library/node:24-alpine AS build
 
 WORKDIR /app

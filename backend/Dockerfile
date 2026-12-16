@@ -1,4 +1,4 @@
-ARG DOCKER_REGISTRY=docker-mirror.liara.ir
+ARG DOCKER_REGISTRY=docker.io
 FROM ${DOCKER_REGISTRY}/library/python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

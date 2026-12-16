@@ -1,11 +1,28 @@
+// Optional Maven mirrors for networks where the official repositories are
+// unreachable. Enable with `-PuseIranianMirrors=true` or by adding
+// `useIranianMirrors=true` to ~/.gradle/gradle.properties.
+val iranianMirrors = listOf(
+    "https://maven.myket.ir",
+    "https://maven.devneeds.ir",
+    "https://gradle.iranrepo.ir",
+    "https://gradle.jamko.ir",
+    "https://en-mirror.ir",
+    "https://archive.ito.gov.ir/gradle/maven-plugin/",
+)
+val useIranianMirrors = providers.gradleProperty("useIranianMirrors").orNull == "true"
+
 pluginManagement {
     repositories {
-        maven { url = uri("https://maven.myket.ir") }
-        maven { url = uri("https://maven.devneeds.ir") }
-        maven { url = uri("https://gradle.iranrepo.ir") }
-        maven { url = uri("https://gradle.jamko.ir") }
-        maven { url = uri("https://en-mirror.ir") }
-        maven { url = uri("https://archive.ito.gov.ir/gradle/maven-plugin/") }
+        if (providers.gradleProperty("useIranianMirrors").orNull == "true") {
+            listOf(
+                "https://maven.myket.ir",
+                "https://maven.devneeds.ir",
+                "https://gradle.iranrepo.ir",
+                "https://gradle.jamko.ir",
+                "https://en-mirror.ir",
+                "https://archive.ito.gov.ir/gradle/maven-plugin/",
+            ).forEach { maven { url = uri(it) } }
+        }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -20,12 +37,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven { url = uri("https://maven.myket.ir") }
-        maven { url = uri("https://maven.devneeds.ir") }
-        maven { url = uri("https://gradle.iranrepo.ir") }
-        maven { url = uri("https://gradle.jamko.ir") }
-        maven { url = uri("https://en-mirror.ir") }
-        maven { url = uri("https://archive.ito.gov.ir/gradle/maven-plugin/") }
+        if (useIranianMirrors) {
+            iranianMirrors.forEach { maven { url = uri(it) } }
+        }
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
