@@ -68,8 +68,8 @@ and get reminded at the right time of day.
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 ```bash
-git clone https://github.com/Ali-Mostaghimi/diacoo.git
-cd diacoo
+git clone https://github.com/Ali-Mostaghimi/Diacoo.git
+cd Diacoo
 cp .env.example .env   # then edit the secrets
 docker compose up --build -d
 ```
