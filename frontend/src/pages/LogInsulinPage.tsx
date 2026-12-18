@@ -1,54 +1,90 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { FormStatus } from '../types'
+import { useSearchParams } from 'react-router-dom'
+import { ChoiceGroup, FormError, LoadingCard, SubmitButton, TimeInput } from '../components/FormParts'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
-import { FormMessage } from '../components/FormMessage'
-import { getApiError } from '../lib/api'
-import { trackingApi } from '../lib/trackingApi'
+import { useI18n } from '../i18n'
+import { nowTime, shortTime, toMinutes } from '../lib/dates'
+import { useEntryForm } from '../lib/useEntryForm'
+import { useAppStore } from '../store/useAppStore'
+import type { InsulinDose, Profile } from '../types'
+
+/** The user's usual dose for this insulin at this time of day, from their routine. */
+function usualDose(profile: Profile, type: InsulinDose['type'], time: string) {
+  if (type === 'lantus') return profile.lantus_dose
+  const minutes = toMinutes(time)
+  if (minutes < 11 * 60) return profile.novorapid_breakfast_dose
+  if (minutes < 17 * 60) return profile.novorapid_lunch_dose
+  return profile.novorapid_dinner_dose
+}
 
 export function LogInsulinPage() {
-  const [type, setType] = useState('novorapid')
-  const [dose, setDose] = useState(6)
-  const [time, setTime] = useState('08:10')
-  const [status, setStatus] = useState<FormStatus>({ loading: false, message: '', type: '' })
+  const { m } = useI18n()
+  const profile = useAppStore((state) => state.user!.profile)
+  const [params] = useSearchParams()
+  const [time, setTime] = useState(nowTime)
+  // New entries start from the ?type= link and the routine's usual dose.
+  const [type, setType] = useState<InsulinDose['type']>(() => (params.get('type') === 'lantus' ? 'lantus' : 'novorapid'))
+  const [dose, setDose] = useState(() => {
+    const usual = usualDose(profile, type, nowTime())
+    return usual ? String(Number(usual)) : ''
+  })
+  const form = useEntryForm('insulin', (entry) => {
+    setTime(shortTime(entry.time))
+    setType(entry.type)
+    setDose(String(Number(entry.amount)))
+  })
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setStatus({ loading: true, message: '', type: '' })
-    try {
-      await trackingApi.insulin({ type, amount: dose, time })
-      setStatus({ loading: false, message: 'انسولین با موفقیت ثبت شد.', type: 'success' })
-    } catch (error) {
-      setStatus({ loading: false, message: getApiError(error), type: 'error' })
+  function changeType(next: InsulinDose['type']) {
+    setType(next)
+    if (!form.editing) {
+      const usual = usualDose(profile, next, time)
+      if (usual) setDose(String(Number(usual)))
     }
   }
 
+  const step = (delta: number) => setDose(String(Math.max(0, (Number(dose) || 0) + delta)))
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    form.save({ type, amount: dose, time }, m.insulin.saved)
+  }
+
   return (
-    <div className="log-page space-y-5">
-      <LogPageHeader icon="insulin" title="ثبت انسولین" description="نوع و دوز تزریق را وارد کن" tone="blue" />
-      <form className="form-card fade-up delay-1" onSubmit={submit}>
-        <div className="field-stack">
-          <span className="field-label">نوع انسولین</span>
-          <div className="choice-grid two">
-            <button className={type === 'novorapid' ? 'choice active blue' : 'choice'} type="button" onClick={() => setType('novorapid')}><strong>نوورپید</strong><small>سریع‌الاثر · بعد غذا</small></button>
-            <button className={type === 'lantus' ? 'choice active blue' : 'choice'} type="button" onClick={() => setType('lantus')}><strong>لنتوس</strong><small>طولانی‌اثر · روزانه</small></button>
-          </div>
-        </div>
+    <div className="page-stack">
+      <LogPageHeader icon="insulin" title={form.editing ? m.insulin.editTitle : m.insulin.title} description={m.insulin.subtitle} tone="blue" />
+      {form.loading ? <LoadingCard /> : (
+        <form className="form-card fade-up delay-1" onSubmit={submit}>
+          <ChoiceGroup
+            label={m.insulin.type}
+            columns="two"
+            tone="blue"
+            value={type}
+            onChange={changeType}
+            options={(['novorapid', 'lantus'] as const).map((option) => ({
+              value: option,
+              label: <><strong>{m.insulin.types[option]}</strong><small>{m.insulin.hints[option]}</small></>,
+            }))}
+          />
 
-        <div className="field-stack">
-          <span className="field-label">مقدار تزریق</span>
-          <div className="dose-stepper">
-            <button type="button" aria-label="افزایش" onClick={() => setDose(dose + 0.5)}><Icon name="plus" size={22} /></button>
-            <div><strong>{dose}</strong><span>واحد</span></div>
-            <button type="button" aria-label="کاهش" onClick={() => setDose(Math.max(0, dose - 0.5))}><Icon name="minus" size={22} /></button>
+          <div className="field-stack">
+            <span className="field-label">{m.insulin.dose}</span>
+            <div className="dose-stepper">
+              <button type="button" aria-label={m.insulin.decrease} onClick={() => step(-0.5)}><Icon name="minus" size={22} /></button>
+              <label>
+                <input required type="number" inputMode="decimal" min="0.5" max="100" step="0.5" dir="ltr" placeholder="0" aria-label={m.insulin.dose} value={dose} onChange={(event) => setDose(event.target.value)} />
+                <span>{m.common.unit}</span>
+              </label>
+              <button type="button" aria-label={m.insulin.increase} onClick={() => step(0.5)}><Icon name="plus" size={22} /></button>
+            </div>
           </div>
-        </div>
 
-        <div className="field-stack"><span className="field-label">زمان تزریق</span><span className="input-with-icon"><Icon name="clock" size={19} /><input required type="time" value={time} onChange={(event) => setTime(event.target.value)} /></span></div>
-        <FormMessage status={status} />
-        <button className="primary-button form-submit blue-button" disabled={status.loading}><Icon name="check" size={19} /> {status.loading ? 'در حال ثبت…' : 'ثبت انسولین'}</button>
-      </form>
+          <TimeInput label={m.common.time} value={time} onChange={setTime} />
+          <FormError message={form.error} />
+          <SubmitButton saving={form.saving} tone="blue-button">{m.insulin.submit}</SubmitButton>
+        </form>
+      )}
     </div>
   )
 }

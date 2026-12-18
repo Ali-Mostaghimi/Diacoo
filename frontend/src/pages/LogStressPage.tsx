@@ -1,59 +1,63 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { FormStatus } from '../types'
-import { Icon } from '../components/Icon'
+import { ChoiceGroup, FormError, LoadingCard, SubmitButton } from '../components/FormParts'
 import { LogPageHeader } from '../components/LogPageHeader'
-import { FormMessage } from '../components/FormMessage'
-import { getApiError } from '../lib/api'
-import { trackingApi } from '../lib/trackingApi'
+import { useI18n } from '../i18n'
+import { nowTime, shortTime } from '../lib/dates'
+import { useEntryForm } from '../lib/useEntryForm'
+import type { StressEntry } from '../types'
 
-const moods = [
-  ['calm_energetic', 'آرام و باانرژی', 'بدن و ذهنم آرام است'],
-  ['tired_unmotivated', 'خسته و بی‌انگیزه', 'انرژی کمی دارم'],
-  ['anxious_worried', 'مضطرب و نگران', 'ذهنم درگیر است'],
-  ['angry_upset', 'عصبانی و برآشفته', 'احساس تنش می‌کنم'],
-  ['afraid_panicked', 'ترسیده و وحشت‌زده', 'احساس امنیت ندارم'],
-]
+const moods: Array<StressEntry['mood']> = ['calm_energetic', 'tired_unmotivated', 'anxious_worried', 'angry_upset', 'afraid_panicked']
 
 export function LogStressPage() {
-  const [period, setPeriod] = useState('morning')
-  const [mood, setMood] = useState('calm_energetic')
-  const [status, setStatus] = useState<FormStatus>({ loading: false, message: '', type: '' })
+  const { m } = useI18n()
+  const [time, setTime] = useState(nowTime)
+  const [mood, setMood] = useState<StressEntry['mood']>('calm_energetic')
+  const form = useEntryForm('stress', (entry) => {
+    setPeriod(entry.period)
+    setMood(entry.mood)
+    setTime(shortTime(entry.time))
+  })
+  const [period, setPeriod] = useState<StressEntry['period']>(() => {
+    const requested = form.params.get('period')
+    if (requested === 'morning' || requested === 'evening') return requested
+    return new Date().getHours() < 14 ? 'morning' : 'evening'
+  })
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setStatus({ loading: true, message: '', type: '' })
-    try {
-      await trackingApi.stress({ period, mood })
-      setStatus({ loading: false, message: 'حال روحی با موفقیت ثبت شد.', type: 'success' })
-    } catch (error) {
-      setStatus({ loading: false, message: getApiError(error), type: 'error' })
-    }
+    form.save({ period, mood, time }, m.stress.saved)
   }
 
   return (
-    <div className="log-page space-y-5">
-      <LogPageHeader icon="stress" title="حال روحی" description="همین لحظه چه احساسی داری؟" tone="rose" />
-      <form className="form-card fade-up delay-1" onSubmit={submit}>
-        <div className="field-stack">
-          <span className="field-label">بازه امروز</span>
-          <div className="choice-grid two"><button className={period === 'morning' ? 'choice active rose' : 'choice'} type="button" onClick={() => setPeriod('morning')}>صبح</button><button className={period === 'evening' ? 'choice active rose' : 'choice'} type="button" onClick={() => setPeriod('evening')}>عصر و شب</button></div>
-        </div>
-        <div className="field-stack">
-          <span className="field-label">یک گزینه را انتخاب کن</span>
-          <div className="mood-list">
-            {moods.map(([value, label, description], index) => (
-              <button className={mood === value ? 'mood-option active' : 'mood-option'} key={value} type="button" onClick={() => setMood(value)}>
-                <span className={`mood-indicator level-${index + 1}`} />
-                <span><strong>{label}</strong><small>{description}</small></span>
-                <span className="radio-mark">{mood === value ? <span /> : null}</span>
-              </button>
-            ))}
+    <div className="page-stack">
+      <LogPageHeader icon="stress" title={form.editing ? m.stress.editTitle : m.stress.title} description={m.stress.subtitle} tone="rose" />
+      {form.loading ? <LoadingCard /> : (
+        <form className="form-card fade-up delay-1" onSubmit={submit}>
+          <ChoiceGroup
+            label={m.stress.period}
+            columns="two"
+            tone="rose"
+            value={period}
+            onChange={setPeriod}
+            options={(['morning', 'evening'] as const).map((option) => ({ value: option, label: m.stress.periods[option] }))}
+          />
+          <div className="field-stack">
+            <span className="field-label">{m.stress.pick}</span>
+            <div className="mood-list" role="radiogroup" aria-label={m.stress.pick}>
+              {moods.map((value, index) => (
+                <button className={mood === value ? 'mood-option active' : 'mood-option'} key={value} type="button" role="radio" aria-checked={mood === value} onClick={() => setMood(value)}>
+                  <span className={`mood-indicator level-${index + 1}`} />
+                  <span><strong>{m.stress.moods[value][0]}</strong><small>{m.stress.moods[value][1]}</small></span>
+                  <span className="radio-mark">{mood === value ? <span /> : null}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <FormMessage status={status} />
-        <button className="primary-button form-submit rose-button" disabled={status.loading}><Icon name="check" size={19} /> {status.loading ? 'در حال ثبت…' : 'ثبت حال روحی'}</button>
-      </form>
+          <FormError message={form.error} />
+          <SubmitButton saving={form.saving} tone="rose-button">{m.stress.submit}</SubmitButton>
+        </form>
+      )}
     </div>
   )
 }

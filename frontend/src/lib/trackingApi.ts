@@ -1,12 +1,33 @@
+import type { CurrentUser, EntryByKind, EntryKind, Profile } from '../types'
 import { apiClient } from './api'
 
-type JsonPayload = Record<string, string | number | boolean | null>
+export const endpoints: Record<EntryKind, string> = {
+  glucose: '/tracking/glucose-readings/',
+  meal: '/tracking/meals/',
+  insulin: '/tracking/insulin-doses/',
+  activity: '/tracking/activities/',
+  stress: '/tracking/stress-entries/',
+}
+
+type Payload = Record<string, unknown> | FormData
+type DateRange = { date_from?: string; date_to?: string }
 
 export const trackingApi = {
-  glucose: (data: JsonPayload) => apiClient.post('/tracking/glucose-readings/', data),
-  meal: (data: FormData) => apiClient.post('/tracking/meals/', data),
-  insulin: (data: JsonPayload) => apiClient.post('/tracking/insulin-doses/', data),
-  activity: (data: JsonPayload) => apiClient.post('/tracking/activities/', data),
-  stress: (data: JsonPayload) => apiClient.post('/tracking/stress-entries/', data),
-  profile: (data: JsonPayload) => apiClient.patch('/users/profile/', data),
+  list: async <K extends EntryKind>(kind: K, range: DateRange = {}) =>
+    (await apiClient.get<EntryByKind[K][]>(endpoints[kind], { params: range })).data,
+  get: async <K extends EntryKind>(kind: K, id: number | string) =>
+    (await apiClient.get<EntryByKind[K]>(`${endpoints[kind]}${id}/`)).data,
+  create: <K extends EntryKind>(kind: K, data: Payload) => apiClient.post<EntryByKind[K]>(endpoints[kind], data),
+  update: <K extends EntryKind>(kind: K, id: number | string, data: Payload) =>
+    apiClient.patch<EntryByKind[K]>(`${endpoints[kind]}${id}/`, data),
+  remove: (kind: EntryKind, id: number) => apiClient.delete(`${endpoints[kind]}${id}/`),
+}
+
+export const accountApi = {
+  me: async () => (await apiClient.get<CurrentUser>('/auth/me/')).data,
+  updateProfile: async (data: Partial<Profile>) => (await apiClient.patch<Profile>('/users/profile/', data)).data,
+  login: async (username: string, password: string) =>
+    (await apiClient.post<{ access: string; refresh: string }>('/auth/token/', { username, password })).data,
+  register: (data: { username: string; password: string; first_name: string; email: string }) =>
+    apiClient.post('/auth/register/', data),
 }

@@ -1,114 +1,179 @@
 import { Link } from 'react-router-dom'
+import { entryKinds } from '../components/entryKinds'
+import { GlucoseChart, type ChartPoint } from '../components/GlucoseChart'
 import { Icon } from '../components/Icon'
-import type { IconName } from '../components/Icon'
+import { RangeBadge } from '../components/RangeBadge'
 import { SectionCard } from '../components/SectionCard'
-import { buildRecurringAlarmPreview, diacooNative } from '../lib/diacooNative'
+import { useI18n } from '../i18n'
+import { daysAgoIso, nowTime, toMinutes, todayIso } from '../lib/dates'
+import { average } from '../lib/glucose'
+import { buildSchedule, isReminderDone } from '../lib/schedule'
+import { trackingApi } from '../lib/trackingApi'
+import { useLoad } from '../lib/useLoad'
 import { useAppStore } from '../store/useAppStore'
 
-const quickActions: Array<{ to: string; label: string; icon: IconName; tone: string }> = [
-  { to: '/log/glucose', label: 'قند خون', icon: 'glucose', tone: 'green' },
-  { to: '/log/meal', label: 'غذا', icon: 'meal', tone: 'orange' },
-  { to: '/log/insulin', label: 'انسولین', icon: 'insulin', tone: 'blue' },
-  { to: '/log/activity', label: 'فعالیت', icon: 'activity', tone: 'violet' },
-  { to: '/log/stress', label: 'حال روحی', icon: 'stress', tone: 'rose' },
-]
+function greetingKey(hour: number) {
+  if (hour < 12) return 'morning' as const
+  if (hour < 16) return 'afternoon' as const
+  if (hour < 21) return 'evening' as const
+  return 'night' as const
+}
 
-const timeline = [
-  { time: '۰۷:۰۵', title: 'قند ناشتا و کیفیت خواب', detail: 'ثبت شد · ۱۰۵ mg/dL', state: 'done' },
-  { time: '۰۸:۰۰', title: 'صبحانه و نوورپید', detail: 'ثبت شد · ۶ واحد', state: 'done' },
-  { time: '۱۰:۰۰', title: 'قند دو ساعت بعد صبحانه', detail: 'یادآوری بعدی', state: 'current' },
-  { time: '۱۲:۴۵', title: 'قند قبل ناهار', detail: '۲ ساعت و ۴۵ دقیقه دیگر', state: 'upcoming' },
-  { time: '۱۸:۳۰', title: 'ثبت حال روحی عصر', detail: 'امروز', state: 'upcoming' },
-]
+async function loadDashboard() {
+  const today = todayIso()
+  const [week, stress, insulin, activity] = await Promise.all([
+    trackingApi.list('glucose', { date_from: daysAgoIso(6) }),
+    trackingApi.list('stress', { date_from: today }),
+    trackingApi.list('insulin', { date_from: today }),
+    trackingApi.list('activity', { date_from: today }),
+  ])
+  return { week, glucose: week.filter((entry) => entry.date === today), stress, insulin, activity }
+}
 
 export function DashboardPage() {
-  const profileDraft = useAppStore((state) => state.profileDraft)
-  const alarms = buildRecurringAlarmPreview(profileDraft)
+  const { m, t, num, time, date } = useI18n()
+  const user = useAppStore((state) => state.user)!
+  const { data, error, loading, reload } = useLoad(loadDashboard, [])
 
-  function handleTodayOverride() {
-    const firstAlarm = alarms[0]
-    diacooNative.rescheduleAlarm({
-      id: firstAlarm.id,
-      title: firstAlarm.label,
-      type: firstAlarm.type,
-      overrideScope: 'today',
-      triggerEpochMs: Date.now() + 45 * 60 * 1000,
-    })
-  }
+  const today = todayIso()
+  const now = toMinutes(nowTime())
+  const schedule = buildSchedule(user.profile)
+  const done = (reminder: (typeof schedule)[number]) =>
+    data ? isReminderDone(reminder, data) : false
+  const next = schedule.find((reminder) => !done(reminder) && toMinutes(reminder.time) >= now - 30)
+
+  const latest = data?.glucose[0]
+  const todayAverage = average(data?.glucose.map((entry) => entry.value) ?? [])
+  const insulinUnits = (data?.insulin ?? []).reduce((sum, entry) => sum + Number(entry.amount), 0)
+  const activityMinutes = (data?.activity ?? []).reduce((sum, entry) => sum + entry.duration_minutes, 0)
+
+  const chartPoints: ChartPoint[] = Array.from({ length: 7 }, (_, index) => {
+    const day = daysAgoIso(6 - index)
+    const values = (data?.week ?? []).filter((entry) => entry.date === day).map((entry) => entry.value)
+    return { label: date(day, { weekday: 'narrow' }), value: average(values) }
+  })
 
   return (
-    <div className="dashboard-page space-y-5">
+    <div className="page-stack">
       <section className="dashboard-greeting fade-up">
         <div>
-          <p>صبح بخیر، علی</p>
-          <h1>امروز حالت چطوره؟</h1>
+          <p>
+            {user.first_name
+              ? t(m.dashboard.greetingWithName, { greeting: m.dashboard[greetingKey(new Date().getHours())], name: user.first_name })
+              : m.dashboard[greetingKey(new Date().getHours())]}
+          </p>
+          <h1>{m.dashboard.question}</h1>
         </div>
-        <span className="date-chip">شنبه، ۲۰ تیر</span>
+        <span className="date-chip">{date(today, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
       </section>
 
-      <section className="next-action-card fade-up delay-1">
-        <div className="next-action-topline">
-          <span><span className="pulse-dot" /> یادآوری بعدی</span>
-          <button type="button" onClick={handleTodayOverride}>تغییر ساعت</button>
+      {error ? (
+        <div className="inline-error" role="alert">
+          <span>{error}</span>
+          <button className="link-button" type="button" onClick={reload}>{m.common.retry}</button>
         </div>
-        <div className="next-action-content">
-          <div className="next-action-icon"><Icon name="glucose" size={28} /></div>
-          <div>
-            <h2>قند دو ساعت بعد صبحانه</h2>
-            <p>لطفاً در زمان مناسب قند خونت را اندازه بگیر.</p>
-          </div>
-          <strong>۱۰:۰۰</strong>
+      ) : null}
+
+      <section className="hero-card fade-up delay-1">
+        {latest ? (
+          <Link to="/insights" className="hero-reading">
+            <span className="hero-label">{m.dashboard.lastReading} · {time(latest.time)}</span>
+            <span className="hero-value">
+              <strong>{num(latest.value, 0)}</strong>
+              <small>{m.common.mgdl}</small>
+            </span>
+            <span className="hero-meta">
+              <RangeBadge value={latest.value} />
+              <span>{m.glucose.tags[latest.tag]}</span>
+            </span>
+          </Link>
+        ) : (
+          <Link to="/log/glucose" className="hero-reading">
+            <span className="hero-label">{m.dashboard.lastReading}</span>
+            <span className="hero-empty">{loading ? m.common.loading : m.dashboard.noReading}</span>
+            {!loading ? <span className="hero-cta">{m.dashboard.logFirst} <Icon name="forward" size={16} /></span> : null}
+          </Link>
+        )}
+
+        <div className="hero-next">
+          {next ? (
+            <>
+              <span className="hero-label"><span className="pulse-dot" /> {m.dashboard.nextReminder}</span>
+              <strong>{m.reminders[next.id]}</strong>
+              <span className="hero-next-row">
+                <span className="hero-time">{time(next.time)}</span>
+                <Link className="hero-chip" to={next.route}>{m.dashboard.logNow}</Link>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="hero-label"><Icon name="moon" size={15} /> {m.dashboard.allDone}</span>
+              <span className="hero-next-body">{m.dashboard.allDoneBody}</span>
+            </>
+          )}
         </div>
       </section>
 
-      <section className="quick-section fade-up delay-2">
-        <div className="inline-heading">
-          <h2>ثبت سریع</h2>
-          <span>یک مورد را انتخاب کن</span>
-        </div>
+      <section className="fade-up delay-2">
+        <div className="inline-heading"><h2>{m.dashboard.quickLog}</h2></div>
         <div className="quick-actions">
-          {quickActions.map((action) => (
-            <Link key={action.to} to={action.to} className="quick-action">
+          {entryKinds.map((action) => (
+            <Link key={action.kind} to={action.to} className="quick-action">
               <span className={`quick-icon tone-${action.tone}`}><Icon name={action.icon} size={24} /></span>
-              <span>{action.label}</span>
+              <span>{m.kinds[action.kind]}</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <SectionCard
-        className="fade-up delay-3"
-        title="وضعیت امروز"
-        action={<button className="link-button" type="button">جزئیات</button>}
-      >
-        <div className="daily-summary">
-          <div className="progress-ring"><span>۴</span><small>از ۱۰</small></div>
-          <div className="summary-metrics">
-            <div><span className="metric-dot green" /><p>میانگین قند</p><strong>۱۱۲</strong></div>
-            <div><span className="metric-dot blue" /><p>کیفیت خواب</p><strong>۴ از ۵</strong></div>
-            <div><span className="metric-dot orange" /><p>انسولین امروز</p><strong>۶ واحد</strong></div>
-          </div>
+      <SectionCard className="fade-up delay-2" title={m.dashboard.todaySummary}>
+        <div className="stat-grid">
+          <Stat label={m.dashboard.avgGlucose} value={todayAverage === null ? '—' : num(todayAverage, 0)} unit={m.common.mgdl} tone="green" />
+          <Stat label={m.dashboard.readings} value={num(data?.glucose.length ?? 0, 0)} tone="green" />
+          <Stat label={m.dashboard.insulinToday} value={num(insulinUnits)} unit={m.common.unit} tone="blue" />
+          <Stat label={m.dashboard.activityToday} value={num(activityMinutes, 0)} unit={m.common.minutes} tone="violet" />
         </div>
       </SectionCard>
 
       <SectionCard
         className="fade-up delay-3"
-        title="برنامه امروز"
-        action={<button className="link-button" type="button">ویرایش</button>}
+        title={m.dashboard.weekTitle}
+        description={m.dashboard.weekHint}
+        action={<Link className="link-button" to="/insights">{m.nav.insights}</Link>}
+      >
+        <GlucoseChart points={chartPoints} />
+      </SectionCard>
+
+      <SectionCard
+        className="fade-up delay-3"
+        title={m.dashboard.schedule}
+        action={<Link className="link-button" to="/onboarding?edit=1">{m.dashboard.editSchedule}</Link>}
       >
         <div className="timeline-list">
-          {timeline.map((item) => (
-            <div className={`timeline-item ${item.state}`} key={`${item.time}-${item.title}`}>
-              <div className="timeline-time">{item.time}</div>
-              <div className="timeline-marker">{item.state === 'done' ? <Icon name="check" size={14} /> : null}</div>
-              <div className="timeline-copy">
-                <strong>{item.title}</strong>
-                <span>{item.detail}</span>
-              </div>
-            </div>
-          ))}
+          {schedule.map((reminder) => {
+            const state = done(reminder) ? 'done' : reminder === next ? 'current' : toMinutes(reminder.time) < now ? 'missed' : 'upcoming'
+            return (
+              <Link to={reminder.route} className={`timeline-item ${state}`} key={reminder.id}>
+                <span className="timeline-time">{time(reminder.time)}</span>
+                <span className="timeline-marker">{state === 'done' ? <Icon name="check" size={12} /> : null}</span>
+                <span className="timeline-copy">
+                  <strong>{m.reminders[reminder.id]}</strong>
+                  <span>{state === 'done' ? m.dashboard.done : state === 'missed' ? m.dashboard.missed : m.dashboard.upcoming}</span>
+                </span>
+              </Link>
+            )
+          })}
         </div>
       </SectionCard>
+    </div>
+  )
+}
+
+function Stat({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone: string }) {
+  return (
+    <div className={`stat stat-${tone}`}>
+      <span>{label}</span>
+      <strong>{value}{unit ? <small> {unit}</small> : null}</strong>
     </div>
   )
 }

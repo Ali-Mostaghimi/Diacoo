@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
+import { messages } from '../i18n/messages'
 import { useAppStore } from '../store/useAppStore'
 
 export const apiClient = axios.create({
@@ -6,12 +7,10 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  const token = useAppStore.getState().authToken
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-
+  const { authToken, language } = useAppStore.getState()
+  // Django answers validation errors in the user's language.
+  config.headers['Accept-Language'] = language
+  if (authToken) config.headers.Authorization = `Bearer ${authToken}`
   return config
 })
 
@@ -21,7 +20,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const request = error.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined
-    const { refreshToken, setAuthTokens, clearAuth } = useAppStore.getState()
+    const { refreshToken, setAuthTokens, logout, showToast, language } = useAppStore.getState()
 
     if (error.response?.status !== 401 || !request || request._retry || !refreshToken) {
       return Promise.reject(error)
@@ -38,26 +37,25 @@ apiClient.interceptors.response.use(
       request.headers = { ...request.headers, Authorization: `Bearer ${data.access}` }
       return apiClient(request)
     } catch (refreshError) {
-      clearAuth()
+      logout()
+      showToast(messages[language].errors.sessionExpired, 'error')
       return Promise.reject(refreshError)
     }
   },
 )
 
+function firstMessage(value: unknown): string | undefined {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(firstMessage).find(Boolean)
+  if (value && typeof value === 'object') return Object.values(value).map(firstMessage).find(Boolean)
+  return undefined
+}
+
+/** Turns an API error into a message in the current language. */
 export function getApiError(error: unknown) {
-  const data = axios.isAxiosError(error) ? error.response?.data as Record<string, unknown> | string | undefined : undefined
-  if (!data) return 'ارتباط با سرور برقرار نشد. دوباره تلاش کن.'
-  if (typeof data === 'string') return data
-  if (data.username) {
-    const username = data.username
-    const message = Array.isArray(username) ? username.flat().join(' ') : String(username)
-    if (message.toLowerCase().includes('already exists')) return 'این نام کاربری قبلاً ثبت شده است.'
-    return `نام کاربری معتبر نیست: ${message}`
-  }
-  if (data.password) return `رمز عبور معتبر نیست: ${Array.isArray(data.password) ? data.password.flat().join(' ') : String(data.password)}`
-  if (data.detail === 'No active account found with the given credentials') {
-    return 'نام کاربری یا رمز عبور اشتباه است.'
-  }
-  const first = Object.values(data).flat()[0]
-  return typeof first === 'string' ? first : 'ذخیره اطلاعات انجام نشد.'
+  const m = messages[useAppStore.getState().language]
+  if (!axios.isAxiosError(error) || !error.response) return m.errors.network
+  if (error.response.status === 401) return m.errors.invalidCredentials
+  if (error.response.status >= 500) return m.errors.generic
+  return firstMessage(error.response.data) ?? m.errors.generic
 }

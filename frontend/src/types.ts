@@ -1,34 +1,63 @@
-export type FormStatus = {
-  loading: boolean
-  message: string
-  type: '' | 'success' | 'error'
-}
+import type { Language } from './store/useAppStore'
 
-export type ProfileDraft = {
-  wakeTime: string
-  sleepTime: string
-  breakfastTime: string
-  lunchTime: string
-  dinnerTime: string
-  lantusTime: string
-  morningStressTime: string
-  eveningStressTime: string
-  lantusDose: string
-  novorapidBreakfastDose: string
-  novorapidLunchDose: string
-  novorapidDinnerDose: string
+export type Profile = {
+  wake_time: string | null
+  sleep_time: string | null
+  breakfast_time: string | null
+  lunch_time: string | null
+  dinner_time: string | null
+  lantus_time: string | null
+  morning_stress_time: string | null
+  evening_stress_time: string | null
+  lantus_dose: string | null
+  novorapid_breakfast_dose: string | null
+  novorapid_lunch_dose: string | null
+  novorapid_dinner_dose: string | null
   timezone: string
+  language: Language
+  onboarding_completed: boolean
 }
 
-export type AlarmType = 'glucose' | 'stress' | 'insulin'
+export type CurrentUser = {
+  id: number
+  username: string
+  first_name: string
+  last_name: string
+  email: string
+  profile: Profile
+}
+
+type TimedEntry = { id: number; date: string; time: string }
+
+export type GlucoseTag =
+  | 'fasting' | 'after_breakfast' | 'before_lunch' | 'after_lunch'
+  | 'before_dinner' | 'after_dinner' | 'bedtime'
+
+export type GlucoseReading = TimedEntry & { value: number; tag: GlucoseTag; sleep_quality: number | null }
+export type Meal = TimedEntry & { meal: 'breakfast' | 'lunch' | 'dinner' | 'snack'; carbs: number; image: string | null }
+export type InsulinDose = TimedEntry & { type: 'novorapid' | 'lantus'; amount: string }
+export type Activity = TimedEntry & { duration_minutes: number; intensity: 'low' | 'medium' | 'high' }
+export type StressEntry = TimedEntry & {
+  period: 'morning' | 'evening'
+  mood: 'calm_energetic' | 'tired_unmotivated' | 'anxious_worried' | 'angry_upset' | 'afraid_panicked'
+}
+
+export type EntryByKind = {
+  glucose: GlucoseReading
+  meal: Meal
+  insulin: InsulinDose
+  activity: Activity
+  stress: StressEntry
+}
+
+export type EntryKind = keyof EntryByKind
 
 export type Alarm = {
   id: string
-  type: AlarmType
+  type: 'glucose' | 'stress' | 'insulin'
   title?: string
-  label?: string
   body?: string
-  time?: string
+  tag?: string
   triggerEpochMs?: number
   overrideScope?: 'today' | 'tomorrow'
 }
