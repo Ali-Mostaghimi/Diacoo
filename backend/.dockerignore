@@ -1,9 +1,0 @@
-.git
-.gitignore
-.env
-diacoo-venv
-__pycache__
-*.py[cod]
-*.sqlite3
-media
-staticfiles
