@@ -1,5 +1,12 @@
 const fa = {
   app: { name: 'دیاکو', tagline: 'همراه مدیریت دیابت' },
+  timePicker: {
+    hour: 'ساعت',
+    minute: 'دقیقه',
+    now: 'الان',
+    done: 'تأیید',
+    close: 'بستن',
+  },
   common: {
     save: 'ذخیره',
     saving: 'در حال ذخیره…',
@@ -250,6 +257,13 @@ export type Messages = typeof fa
 
 const en: Messages = {
   app: { name: 'Diacoo', tagline: 'Your diabetes companion' },
+  timePicker: {
+    hour: 'Hour',
+    minute: 'Minute',
+    now: 'Now',
+    done: 'Done',
+    close: 'Close',
+  },
   common: {
     save: 'Save',
     saving: 'Saving…',

@@ -15,6 +15,11 @@ export function formatNumber(value: number, language: Language, maximumFractionD
   return new Intl.NumberFormat(locales[language], { maximumFractionDigits }).format(value)
 }
 
+/** Two-digit number (07, ۰۷) in the language's digits. */
+export function formatTwoDigits(value: number, language: Language) {
+  return new Intl.NumberFormat(locales[language], { minimumIntegerDigits: 2, useGrouping: false }).format(value)
+}
+
 /** Formats "HH:MM" or "HH:MM:SS" as 24-hour time with the language's digits. */
 export function formatTime(value: string | null | undefined, language: Language) {
   if (!value) return '—'
@@ -52,6 +57,7 @@ export function useI18n() {
       pct: (fraction: number) =>
         new Intl.NumberFormat(locales[language], { style: 'percent', maximumFractionDigits: 0 }).format(fraction),
       time: (value: string | null | undefined) => formatTime(value, language),
+      two: (value: number) => formatTwoDigits(value, language),
       date: (iso: string, options: Intl.DateTimeFormatOptions) => formatDate(iso, language, options),
     }
   }, [language])

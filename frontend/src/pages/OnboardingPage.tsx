@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { TimePicker } from '../components/TimePicker'
 import { useI18n } from '../i18n'
 import { getApiError } from '../lib/api'
 import { shortTime } from '../lib/dates'
@@ -164,12 +165,7 @@ export function OnboardingPage() {
 type FieldProps = { label: string; value: string; onChange: (value: string) => void }
 
 function TimeField({ label, value, onChange }: FieldProps) {
-  return (
-    <label className="field-stack">
-      <span className="field-label">{label}</span>
-      <span className="input-with-icon"><input type="time" required value={value} onChange={(event) => onChange(event.target.value)} /></span>
-    </label>
-  )
+  return <TimePicker label={label} value={value} onChange={onChange} />
 }
 
 function DoseField({ label, unit, value, onChange }: FieldProps & { unit: string }) {

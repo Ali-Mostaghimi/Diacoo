@@ -2,16 +2,7 @@ import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { Icon } from './Icon'
 
-export function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="field-stack">
-      <span className="field-label">{label}</span>
-      <span className="input-with-icon">
-        <input required type="time" value={value} onChange={(event) => onChange(event.target.value)} />
-      </span>
-    </label>
-  )
-}
+export { TimePicker as TimeInput } from './TimePicker'
 
 export function FormError({ message }: { message: string }) {
   return message ? <p className="form-message error" role="alert">{message}</p> : null
