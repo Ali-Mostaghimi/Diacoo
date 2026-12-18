@@ -74,12 +74,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
 
-  # Deploys the web app to Liara after the tests pass on main. It is skipped
+  # Deploys the web app to Liara after the tests pass on main (on a push or a
+  # manual run from the Actions tab). It is skipped
   # until the repository variable LIARA_APP_NAME is set. See docs/LIARA.md.
   deploy:
     name: Deploy to Liara
     needs: [backend, frontend]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LIARA_APP_NAME != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.LIARA_APP_NAME != ''
     runs-on: ubuntu-latest
     concurrency:
       group: liara-deploy
