@@ -7,6 +7,7 @@ import { LanguageSegmented } from '../components/LanguageToggle'
 import { SectionCard } from '../components/SectionCard'
 import { useI18n } from '../i18n'
 import { clearReminders } from '../lib/diacooNative'
+import { accountApi } from '../lib/trackingApi'
 import { useAppStore, type ThemePreference } from '../store/useAppStore'
 
 const themeIcons: Record<ThemePreference, IconName> = { system: 'clock', light: 'sun', dark: 'moon' }
@@ -22,6 +23,8 @@ export function ProfilePage() {
   const { profile } = user
 
   function signOut() {
+    const { refreshToken } = useAppStore.getState()
+    if (refreshToken) void accountApi.logout(refreshToken)
     clearReminders(profile)
     logout()
     navigate('/auth', { replace: true })

@@ -1,10 +1,16 @@
+import io
+import shutil
+import tempfile
 from datetime import date, time
 
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Activity, GlucoseReading, InsulinDose, SleepEntry, StressEntry
+from .models import Activity, GlucoseReading, InsulinDose, Meal, SleepEntry, StressEntry
 
 
 class UserDataIsolationTests(APITestCase):
@@ -83,3 +89,58 @@ class UserDataIsolationTests(APITestCase):
         )
         response = self.client.get('/api/tracking/glucose-readings/', {'date_from': date.today().isoformat()})
         self.assertEqual([item['id'] for item in response.json()], [self.alice_reading.id])
+
+
+
+def png_upload(name='meal.png', size=(8, 8)):
+    buffer = io.BytesIO()
+    Image.new('RGB', size, (20, 120, 90)).save(buffer, format='PNG')
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
+
+
+class MealPhotoPrivacyTests(APITestCase):
+    def setUp(self):
+        self.media_root = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media_root)
+        self.override.enable()
+        self.user = User.objects.create_user('gina', password='gina-strong-pass')
+        self.client.force_authenticate(self.user)
+
+    def tearDown(self):
+        self.override.disable()
+        shutil.rmtree(self.media_root, ignore_errors=True)
+
+    def create_meal(self, image):
+        return self.client.post(
+            '/api/tracking/meals/',
+            {'date': '2026-01-01', 'time': '12:00', 'meal': 'lunch', 'carbs': 3, 'image': image},
+            format='multipart',
+        )
+
+    def test_photo_is_only_reachable_through_a_signed_link(self):
+        response = self.create_meal(png_upload())
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        url = response.json()['image']
+        self.assertTrue(url.startswith('/api/tracking/media/'))
+
+        self.client.force_authenticate(None)
+        photo = self.client.get(url)
+        self.assertEqual(photo.status_code, status.HTTP_200_OK)
+        self.assertEqual(photo['Content-Type'], 'image/png')
+        self.assertIn('private', photo['Cache-Control'])
+
+        tampered = url.rstrip('/')[:-3] + 'abc/'
+        self.assertEqual(self.client.get(tampered).status_code, status.HTTP_404_NOT_FOUND)
+        stored = Meal.objects.get().image.name
+        self.assertEqual(self.client.get(f'/media/{stored}').status_code, status.HTTP_404_NOT_FOUND)
+
+    @override_settings(MEDIA_URL_MAX_AGE=-1)
+    def test_signed_link_expires(self):
+        url = self.create_meal(png_upload()).json()['image']
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    @override_settings(MAX_UPLOAD_MB=0)
+    def test_rejects_photos_over_the_size_limit(self):
+        response = self.create_meal(png_upload())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('image', response.json())

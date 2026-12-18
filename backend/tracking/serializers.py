@@ -1,5 +1,8 @@
+from django.conf import settings
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
+from .media import signed_media_url
 from .models import Activity, GlucoseReading, InsulinDose, Meal, SleepEntry, StressEntry
 
 
@@ -78,6 +81,19 @@ class MealSerializer(UserOwnedSerializer):
             'created_at',
             'updated_at',
         )
+
+    def validate_image(self, image):
+        limit = settings.MAX_UPLOAD_MB * 1024 * 1024
+        if image and image.size > limit:
+            raise serializers.ValidationError(
+                _('The photo must be smaller than %(size)s MB.') % {'size': settings.MAX_UPLOAD_MB}
+            )
+        return image
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['image'] = signed_media_url(instance.image.name if instance.image else None)
+        return data
 
 
 class InsulinDoseSerializer(UserOwnedSerializer):

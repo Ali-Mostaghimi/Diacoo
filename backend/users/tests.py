@@ -49,3 +49,48 @@ class AuthAndProfileTests(APITestCase):
         self.client.force_authenticate(user)
         response = self.client.patch('/api/users/profile/', {'language': 'de'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class AccountSecurityTests(APITestCase):
+    def register(self, username, password):
+        return self.client.post(
+            '/api/auth/register/', {'username': username, 'password': password}, format='json',
+        )
+
+    def test_rejects_weak_passwords(self):
+        for weak in ('12345678', 'password', 'carol123'):
+            response = self.register('carol', weak)
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, weak)
+            self.assertIn('password', response.json())
+        self.assertFalse(User.objects.filter(username='carol').exists())
+
+    def test_login_is_throttled(self):
+        User.objects.create_user('dave', password='dave-strong-pass')
+        codes = [
+            self.client.post('/api/auth/token/', {'username': 'dave', 'password': 'wrong-guess'}, format='json').status_code
+            for _ in range(11)
+        ]
+        self.assertEqual(codes[:10], [status.HTTP_401_UNAUTHORIZED] * 10)
+        self.assertEqual(codes[10], status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_logout_revokes_refresh_token(self):
+        User.objects.create_user('erin', password='erin-strong-pass')
+        tokens = self.client.post(
+            '/api/auth/token/', {'username': 'erin', 'password': 'erin-strong-pass'}, format='json',
+        ).json()
+
+        response = self.client.post('/api/auth/logout/', {'refresh': tokens['refresh']}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        response = self.client.post('/api/auth/token/refresh/', {'refresh': tokens['refresh']}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_token_is_rotated(self):
+        User.objects.create_user('fred', password='fred-strong-pass')
+        first = self.client.post(
+            '/api/auth/token/', {'username': 'fred', 'password': 'fred-strong-pass'}, format='json',
+        ).json()['refresh']
+        second = self.client.post('/api/auth/token/refresh/', {'refresh': first}, format='json').json()['refresh']
+        self.assertNotEqual(first, second)
+        reused = self.client.post('/api/auth/token/refresh/', {'refresh': first}, format='json')
+        self.assertEqual(reused.status_code, status.HTTP_401_UNAUTHORIZED)

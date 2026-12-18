@@ -56,6 +56,7 @@ export function getApiError(error: unknown) {
   const m = messages[useAppStore.getState().language]
   if (!axios.isAxiosError(error) || !error.response) return m.errors.network
   if (error.response.status === 401) return m.errors.invalidCredentials
+  if (error.response.status === 429) return m.errors.tooManyAttempts
   if (error.response.status >= 500) return m.errors.generic
   return firstMessage(error.response.data) ?? m.errors.generic
 }

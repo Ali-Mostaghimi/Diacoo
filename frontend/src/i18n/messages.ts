@@ -49,6 +49,7 @@ const fa = {
     sessionExpired: 'نشست تو تمام شد. دوباره وارد شو.',
     generic: 'مشکلی پیش آمد. دوباره تلاش کن.',
     loadFailed: 'اطلاعات بارگذاری نشد.',
+    tooManyAttempts: 'تلاش‌ها زیاد بود. چند دقیقه صبر کن و دوباره امتحان کن.',
   },
   dashboard: {
     morning: 'صبح بخیر',
@@ -112,6 +113,7 @@ const fa = {
     photoHint: 'برای ثبت دقیق‌تر وعده لازم است',
     photoChange: 'عکس انتخاب شد، برای تغییر بزن',
     photoKeep: 'عکس قبلی حفظ می‌شود، برای تغییر بزن',
+    photoTooLarge: 'حجم عکس باید کمتر از {size} مگابایت باشد.',
     reminder: 'دو ساعت بعد از غذا وقت اندازه‌گیری قند است.',
     submit: 'ثبت وعده',
     saved: 'وعده ثبت شد',
@@ -297,6 +299,7 @@ const en: Messages = {
     sessionExpired: 'Your session expired. Sign in again.',
     generic: 'Something went wrong. Try again.',
     loadFailed: "Couldn't load your data.",
+    tooManyAttempts: 'Too many attempts. Wait a few minutes and try again.',
   },
   dashboard: {
     morning: 'Good morning',
@@ -360,6 +363,7 @@ const en: Messages = {
     photoHint: 'Required for a more accurate log',
     photoChange: 'Photo selected. Tap to change',
     photoKeep: 'Current photo is kept. Tap to change',
+    photoTooLarge: 'The photo must be smaller than {size} MB.',
     reminder: 'Two hours after eating is a good time to check your glucose.',
     submit: 'Save meal',
     saved: 'Meal saved',

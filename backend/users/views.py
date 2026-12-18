@@ -2,7 +2,9 @@ from django.contrib.auth.models import User
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView, TokenRefreshView
 
 from .serializers import RegisterSerializer, UserProfileSerializer, UserWithProfileSerializer
 
@@ -11,6 +13,25 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'register'
+
+
+class LoginView(TokenObtainPairView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
+
+
+class RefreshView(TokenRefreshView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'refresh'
+
+
+class LogoutView(TokenBlacklistView):
+    """Revokes the refresh token, so it cannot be used again after sign-out."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'refresh'
 
 
 class CurrentUserView(APIView):

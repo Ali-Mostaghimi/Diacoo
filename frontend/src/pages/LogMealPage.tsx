@@ -6,6 +6,7 @@ import { LogPageHeader } from '../components/LogPageHeader'
 import { useI18n } from '../i18n'
 import { nowTime, shortTime, toMinutes } from '../lib/dates'
 import { useEntryForm } from '../lib/useEntryForm'
+import { useAppStore } from '../store/useAppStore'
 import type { Meal } from '../types'
 
 const mealTypes: Array<Meal['meal']> = ['breakfast', 'lunch', 'dinner', 'snack']
@@ -18,8 +19,12 @@ function suggestMeal(time: string): Meal['meal'] {
   return 'snack'
 }
 
+/** Matches MAX_UPLOAD_MB on the server. */
+const MAX_PHOTO_MB = 10
+
 export function LogMealPage() {
-  const { m, num } = useI18n()
+  const { m, num, t } = useI18n()
+  const showToast = useAppStore((state) => state.showToast)
   const [time, setTime] = useState(nowTime)
   const [meal, setMeal] = useState<Meal['meal']>(() => suggestMeal(nowTime()))
   const [carbs, setCarbs] = useState(3)
@@ -39,6 +44,14 @@ export function LogMealPage() {
     setPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [image])
+
+  function pickImage(file: File | null) {
+    if (file && file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      showToast(t(m.meal.photoTooLarge, { size: num(MAX_PHOTO_MB) }), 'error')
+      return
+    }
+    setImage(file)
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -81,7 +94,7 @@ export function LogMealPage() {
           </div>
 
           <label className={`photo-dropzone${shownImage ? ' has-image' : ''}`}>
-            <input required={!form.editing} type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} />
+            <input required={!form.editing} type="file" accept="image/*" onChange={(event) => pickImage(event.target.files?.[0] || null)} />
             {shownImage ? <img src={shownImage} alt="" /> : <span className="photo-icon"><Icon name="camera" size={25} /></span>}
             <strong>{preview ? m.meal.photoChange : existingImage ? m.meal.photoKeep : m.meal.photo}</strong>
             {!shownImage ? <small>{m.meal.photoHint}</small> : null}

@@ -1,4 +1,7 @@
+from django.urls import path
 from rest_framework.routers import DefaultRouter
+
+from .media import serve_signed_media
 
 from .views import (
     ActivityViewSet,
@@ -17,4 +20,7 @@ router.register('activities', ActivityViewSet, basename='activities')
 router.register('sleep-entries', SleepEntryViewSet, basename='sleep-entries')
 router.register('stress-entries', StressEntryViewSet, basename='stress-entries')
 
-urlpatterns = router.urls
+urlpatterns = [
+    path('media/<str:token>/', serve_signed_media, name='signed-media'),
+    *router.urls,
+]
