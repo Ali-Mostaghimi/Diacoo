@@ -5,4 +5,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  // `npm run dev` talks to Django on port 8000 through the same origin.
+  server: {
+    proxy: { '/api': 'http://localhost:8000' },
+  },
 })
