@@ -14,8 +14,8 @@ and get reminded at the right time of day.
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="200" alt="Today dashboard in Persian, light theme" />
-  <img src="docs/screenshots/dashboard-en-dark.png" width="200" alt="Today dashboard in English, dark theme" />
+  <img src="docs/screenshots/dashboard.png" width="200" alt="Today dashboard, light theme" />
+  <img src="docs/screenshots/dashboard-dark.png" width="200" alt="Today dashboard, dark theme" />
   <img src="docs/screenshots/insights.png" width="200" alt="Glucose trends" />
   <img src="docs/screenshots/history.png" width="200" alt="History" />
 </p>
@@ -48,10 +48,10 @@ and get reminded at the right time of day.
   <img src="docs/screenshots/auth.png" width="200" alt="Sign in" />
   <img src="docs/screenshots/add-sheet.png" width="200" alt="Add an entry" />
   <img src="docs/screenshots/log-glucose.png" width="200" alt="Log blood glucose" />
-  <img src="docs/screenshots/log-insulin-en-dark.png" width="200" alt="Log insulin, dark theme" />
+  <img src="docs/screenshots/log-insulin-dark.png" width="200" alt="Log insulin, dark theme" />
   <img src="docs/screenshots/profile.png" width="200" alt="Profile and settings" />
-  <img src="docs/screenshots/insights-en-dark.png" width="200" alt="Trends, dark theme" />
-  <img src="docs/screenshots/onboarding-en-dark.png" width="200" alt="Onboarding, dark theme" />
+  <img src="docs/screenshots/insights-dark.png" width="200" alt="Trends, dark theme" />
+  <img src="docs/screenshots/onboarding-dark.png" width="200" alt="Onboarding, dark theme" />
 </p>
 </details>
 
