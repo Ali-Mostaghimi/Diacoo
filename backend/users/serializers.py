@@ -31,6 +31,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'novorapid_lunch_dose',
             'novorapid_dinner_dose',
             'timezone',
+            'language',
             'onboarding_completed',
             'created_at',
             'updated_at',

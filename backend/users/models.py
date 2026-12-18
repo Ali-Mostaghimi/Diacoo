@@ -20,7 +20,12 @@ class UserProfile(models.Model):
     novorapid_breakfast_dose = models.DecimalField(max_digits=5, decimal_places=1, blank=True, null=True)
     novorapid_lunch_dose = models.DecimalField(max_digits=5, decimal_places=1, blank=True, null=True)
     novorapid_dinner_dose = models.DecimalField(max_digits=5, decimal_places=1, blank=True, null=True)
+    class Language(models.TextChoices):
+        PERSIAN = 'fa', 'فارسی'
+        ENGLISH = 'en', 'English'
+
     timezone = models.CharField(max_length=64, default='Asia/Tehran')
+    language = models.CharField(max_length=8, choices=Language.choices, default=Language.PERSIAN)
     onboarding_completed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
