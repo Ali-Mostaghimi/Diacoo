@@ -1,0 +1,10 @@
+{
+  "platform": "docker",
+  "port": 8000,
+  "build": {
+    "args": ["DOCKER_REGISTRY=docker-mirror.liara.ir"]
+  },
+  "disks": [
+    { "name": "media", "mountTo": "/app/data/media" }
+  ]
+}

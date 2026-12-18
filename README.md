@@ -9,7 +9,9 @@
 Log blood glucose, meals, insulin, activity, sleep and mood in a few taps,
 and get reminded at the right time of day.
 
-[فارسی](#فارسی) · [Features](#features) · [Quick start](#quick-start) · [Project structure](#project-structure)
+[![CI](https://github.com/Ali-Mostaghimi/Diacoo/actions/workflows/ci.yml/badge.svg)](https://github.com/Ali-Mostaghimi/Diacoo/actions/workflows/ci.yml)
+
+[فارسی](#فارسی) · [Features](#features) · [Quick start](#quick-start) · [Deployment](#deployment) · [Project structure](#project-structure)
 
 </div>
 
@@ -60,7 +62,7 @@ and get reminded at the right time of day.
 | Part | Stack |
 | --- | --- |
 | [`backend/`](backend) | Python 3.12, Django 6, Django REST Framework, Simple JWT, PostgreSQL, Gunicorn |
-| [`frontend/`](frontend) | React, TypeScript, Vite, Zustand, Vazirmatn font, served by Nginx |
+| [`frontend/`](frontend) | React, TypeScript, Vite, Zustand, Vazirmatn font |
 | [`android/`](android) | Kotlin, Android WebView, AlarmManager notifications |
 
 ## Quick start
@@ -74,10 +76,9 @@ cp .env.example .env   # then edit the secrets
 docker compose up --build -d
 ```
 
-Open <http://localhost>. Nginx serves the web app and proxies `/api/` to
-Django; PostgreSQL data and uploaded media live in Docker volumes.
-
-See [docs/DOCKER.md](docs/DOCKER.md) for deployment details.
+Open <http://localhost>. One container runs Django, which serves the API,
+the built web app and the meal photos; PostgreSQL runs in a second one. Data
+and uploaded photos live in Docker volumes.
 
 ### Running the parts separately
 
@@ -87,8 +88,10 @@ See [docs/DOCKER.md](docs/DOCKER.md) for deployment details.
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-# needs a running PostgreSQL; configure it with POSTGRES_* variables
+export DJANGO_DEBUG=True   # local development only
+# needs a running PostgreSQL; configure it with DATABASE_URL or POSTGRES_*
 python manage.py migrate
+python manage.py createcachetable
 python manage.py runserver
 python manage.py test   # also needs PostgreSQL
 ```
@@ -98,27 +101,50 @@ python manage.py test   # also needs PostgreSQL
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev   # proxies /api to Django on localhost:8000
 ```
 
 **Android**
 
-Open `android/` in Android Studio. Debug builds load the web app from
-`http://10.0.2.2:8686/` (the host machine as seen from the emulator); set
-`WEB_APP_URL` for release builds in `android/app/build.gradle.kts`.
+Open `android/` in Android Studio. The package name is `ir.diacooapp`.
+Debug builds load the web app from `http://10.0.2.2:8686/` (the host machine
+as seen from the emulator) and release builds from `https://diacooapp.ir/`;
+both are set in `android/app/build.gradle.kts`. Release builds only allow
+HTTPS.
 
 ## Configuration
 
+The defaults are the safe ones, so production needs only the secret, the
+database and the host names.
+
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY` | dev-only value | **Set this in production.** |
-| `DJANGO_DEBUG` | `True` (`False` in Compose) | Django debug mode |
-| `DJANGO_ALLOWED_HOSTS` | `*` | Comma-separated host names |
-| `CORS_ALLOW_ALL_ORIGINS` / `CORS_ALLOWED_ORIGINS` | | CORS policy |
+| `DJANGO_SECRET_KEY` | none | Required unless `DJANGO_DEBUG=True` |
+| `DJANGO_DEBUG` | `False` | Set `True` only for local development |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated host names |
+| `CSRF_TRUSTED_ORIGINS` | | For example `https://diacooapp.ir` (needed by the admin over HTTPS) |
+| `DJANGO_HTTPS` | `False` | `True` behind an HTTPS proxy: secure cookies and HSTS |
+| `NUM_PROXIES` | `1` | Reverse proxies in front of the app, used to find the client IP for throttling |
+| `DATABASE_URL` | | `postgresql://user:password@host:5432/name`; wins over `POSTGRES_*` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `diacoo` | Database credentials |
 | `POSTGRES_HOST`, `POSTGRES_PORT` | `localhost`, `5432` | Database location |
 | `MEDIA_ROOT` | `backend/media` | Where meal photos are stored |
+| `MAX_UPLOAD_MB` | `10` | Largest accepted photo |
+| `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | `30`, `30` | Token lifetimes |
+| `THROTTLE_LOGIN`, `THROTTLE_REGISTER` | `10/min`, `10/hour` | Per-IP limits on sign-in and sign-up |
+| `CORS_ALLOWED_ORIGINS` | | Only if the web app is served from another origin |
 | `DOCKER_REGISTRY` | `docker.io` | Registry for base images |
+
+### Security notes
+
+- Every API endpoint except sign-up and sign-in needs a JWT, and each user
+  only ever sees their own entries.
+- Passwords go through Django's validators (length, common passwords,
+  numeric-only, similarity to the username).
+- Sign-in and sign-up are rate limited per IP. Refresh tokens rotate, and
+  signing out revokes the refresh token on the server.
+- Meal photos are never public. The API returns links that are signed and
+  expire after six hours.
 
 ### Behind restricted networks
 
@@ -133,6 +159,12 @@ DOCKER_REGISTRY=docker-mirror.liara.ir docker compose up --build -d
 cd android && ./gradlew assembleDebug -PuseIranianMirrors=true
 ```
 
+## Deployment
+
+- **Liara**: [docs/LIARA.md](docs/LIARA.md). GitHub Actions runs the tests on
+  every push and deploys `main` to Liara when they pass.
+- **Any server with Docker** (for example a VPS): [docs/DOCKER.md](docs/DOCKER.md).
+
 ## Project structure
 
 ```
@@ -141,7 +173,10 @@ cd android && ./gradlew assembleDebug -PuseIranianMirrors=true
 ├── frontend/           React + Vite web app
 ├── android/            Android WebView app with native reminders
 ├── docs/               Deployment notes and screenshots
-├── docker-compose.yml  PostgreSQL + backend + frontend
+├── .github/workflows/  Tests and deployment to Liara
+├── Dockerfile          One image: builds the web app and runs Django
+├── docker-compose.yml  PostgreSQL + the app, for a server with Docker
+├── liara.json          Liara app settings
 └── .env.example
 ```
 
@@ -179,6 +214,9 @@ doses and treatment.
 cp .env.example .env
 docker compose up --build -d
 ```
+
+برای راه‌اندازی روی لیارا با GitHub Actions، راهنمای [docs/LIARA.md](docs/LIARA.md)
+و برای سرور شخصی (VPS) راهنمای [docs/DOCKER.md](docs/DOCKER.md) را ببینید.
 
 اگر به Docker Hub یا مخازن گوگل دسترسی ندارید، از mirror استفاده کنید:
 `DOCKER_REGISTRY=docker-mirror.liara.ir` برای Docker و
