@@ -1,4 +1,4 @@
-package com.example.diacoo
+package ir.diacooapp
 
 import android.Manifest
 import android.app.AlarmManager
@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -28,6 +29,17 @@ class MainActivity : ComponentActivity() {
                 "notificationPermission",
                 """{"granted":$granted}"""
             )
+        }
+
+    // The page's <input type="file"> (meal photos) goes through the system picker.
+    private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            pendingFileCallback?.onReceiveValue(
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            )
+            pendingFileCallback = null
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,7 +111,25 @@ class MainActivity : ComponentActivity() {
             settings.allowContentAccess = true
             settings.allowFileAccessFromFileURLs = false
             settings.allowUniversalAccessFromFileURLs = false
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    pendingFileCallback?.onReceiveValue(null)
+                    pendingFileCallback = filePathCallback
+                    val chooser = fileChooserParams?.createIntent()
+                        ?: Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                    return try {
+                        fileChooserLauncher.launch(chooser)
+                        true
+                    } catch (error: android.content.ActivityNotFoundException) {
+                        pendingFileCallback = null
+                        false
+                    }
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)

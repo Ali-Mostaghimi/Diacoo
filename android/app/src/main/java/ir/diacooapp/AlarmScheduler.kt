@@ -1,4 +1,4 @@
-package com.example.diacoo
+package ir.diacooapp
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.Build
 
 object AlarmScheduler {
-    private const val ACTION_FIRE_ALARM = "com.example.diacoo.FIRE_ALARM"
+    private const val ACTION_FIRE_ALARM = "ir.diacooapp.FIRE_ALARM"
     private const val EXTRA_ALARM_JSON = "extra_alarm_json"
 
     fun schedule(context: Context, payload: AlarmPayload) {

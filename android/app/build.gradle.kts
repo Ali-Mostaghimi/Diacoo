@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.diacoo"
+    namespace = "ir.diacooapp"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.example.diacoo"
+        applicationId = "ir.diacooapp"
         minSdk = 21
         targetSdk = 36
         versionCode = 1
@@ -20,10 +20,13 @@ android {
 
     buildTypes {
         debug {
+            // The web app from docker compose, as the emulator sees the host.
             buildConfigField("String", "WEB_APP_URL", "\"http://10.0.2.2:8686/\"")
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
-            buildConfigField("String", "WEB_APP_URL", "\"\"")
+            buildConfigField("String", "WEB_APP_URL", "\"https://diacooapp.ir/\"")
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

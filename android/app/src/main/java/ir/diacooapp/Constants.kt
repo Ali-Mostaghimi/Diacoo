@@ -1,4 +1,4 @@
-package com.example.diacoo
+package ir.diacooapp
 
 object Constants {
     const val BRIDGE_NAME = "DiacooNative"

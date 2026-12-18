@@ -1,4 +1,4 @@
-package com.example.diacoo
+package ir.diacooapp
 
 import android.content.BroadcastReceiver
 import android.content.Context

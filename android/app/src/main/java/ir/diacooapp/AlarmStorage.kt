@@ -1,4 +1,4 @@
-package com.example.diacoo
+package ir.diacooapp
 
 import android.content.Context
 import org.json.JSONArray

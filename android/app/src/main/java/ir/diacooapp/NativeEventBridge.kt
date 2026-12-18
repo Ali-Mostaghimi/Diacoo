@@ -1,4 +1,4 @@
-package com.example.diacoo
+package ir.diacooapp
 
 import android.webkit.WebView
 import java.lang.ref.WeakReference
