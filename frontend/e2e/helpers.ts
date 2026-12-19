@@ -49,8 +49,8 @@ export function authHeaders(account: Account) {
   return { Authorization: `Bearer ${account.access}` }
 }
 
-/** A real 2×2 PNG, enough for the server's image check. */
+/** A valid 1×1 PNG, enough for the server's image check. */
 export const tinyPng = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYPj/n4GBgQFEMDAwAAAmFAT9U/5DLQAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 )

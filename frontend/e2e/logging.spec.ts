@@ -35,6 +35,7 @@ test('logs a meal with a photo that only a signed link can open', async ({ page,
   await page.locator('input[type=file]').setInputFiles({ name: 'lunch.png', mimeType: 'image/png', buffer: tinyPng })
   await expect(page.getByText(en.meal.photoChange)).toBeVisible()
   await page.locator('button.form-submit').click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page).toHaveURL(/#\/dashboard/)
   await expect(page.getByText(en.meal.saved)).toBeVisible()
 

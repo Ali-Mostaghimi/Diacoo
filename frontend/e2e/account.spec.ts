@@ -18,7 +18,7 @@ test('a new user signs up, sets a routine, and signs out', async ({ page, reques
   // Move the wake-up time from 07:00 to 08:00 with the app's time picker.
   await page.getByRole('button', { name: fa.onboarding.wake }).click()
   const picker = page.getByRole('dialog', { name: fa.onboarding.wake })
-  await picker.getByRole('option', { name: '۰۸' }).click()
+  await picker.getByRole('listbox', { name: fa.timePicker.hour }).getByRole('option', { name: '۰۸' }).click()
   await expect(picker.locator('.time-preview')).toHaveText('۰۸:۰۰')
   await picker.getByRole('button', { name: fa.timePicker.done }).click()
   await expect(page.getByRole('button', { name: fa.onboarding.wake })).toContainText('۰۸:۰۰')
