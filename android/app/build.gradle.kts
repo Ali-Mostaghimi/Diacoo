@@ -57,6 +57,14 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    testOptions {
+        // Robolectric runs the Android code in plain JVM unit tests.
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric downloads Android itself while testing; use the same mirror.
+        if (providers.gradleProperty("useIranianMirrors").orNull == "true") {
+            unitTests.all { it.systemProperty("robolectric.dependency.repo.url", "https://maven.myket.ir") }
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -67,6 +75,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.ktx)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

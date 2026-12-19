@@ -36,9 +36,7 @@ class MainActivity : ComponentActivity() {
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            pendingFileCallback?.onReceiveValue(
-                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
-            )
+            pendingFileCallback?.onReceiveValue(pickedFiles(result.resultCode, result.data))
             pendingFileCallback = null
         }
 
@@ -172,4 +170,17 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/**
+ * The files a picker returned, or null when it was cancelled. Read straight
+ * from the result instead of FileChooserParams.parseResult, which depends on
+ * the device's WebView implementation.
+ */
+internal fun pickedFiles(resultCode: Int, data: Intent?): Array<Uri>? {
+    if (resultCode != android.app.Activity.RESULT_OK || data == null) return null
+    data.clipData?.takeIf { it.itemCount > 0 }?.let { clip ->
+        return Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
+    }
+    return data.data?.let { arrayOf(it) }
 }

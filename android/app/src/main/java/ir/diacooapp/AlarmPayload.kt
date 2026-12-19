@@ -59,13 +59,19 @@ data class AlarmPayload(
             return AlarmPayload(
                 id = jsonObject.getString("id"),
                 triggerEpochMs = jsonObject.getLong("triggerEpochMs"),
-                type = jsonObject.optString("type", "general"),
-                title = jsonObject.optString("title", "Diacoo"),
-                body = jsonObject.optString("body", ""),
-                tag = jsonObject.optString("tag").ifBlank { null },
-                route = jsonObject.optString("route").ifBlank { null },
-                overrideScope = jsonObject.optString("overrideScope").ifBlank { null }
+                type = jsonObject.optText("type") ?: "general",
+                title = jsonObject.optText("title") ?: "Diacoo",
+                body = jsonObject.optText("body") ?: "",
+                tag = jsonObject.optText("tag"),
+                route = jsonObject.optText("route"),
+                overrideScope = jsonObject.optText("overrideScope")
             )
+        }
+
+        /** The text at [key], or null when it is missing, JSON null or blank. */
+        private fun JSONObject.optText(key: String): String? {
+            if (!has(key) || isNull(key)) return null
+            return optString(key).ifBlank { null }
         }
     }
 }
