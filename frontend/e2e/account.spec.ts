@@ -32,7 +32,7 @@ test('a new user signs up, sets a routine, and signs out', async ({ page, reques
   const me = await (await request.get('/api/auth/me/', { headers: { Authorization: `Bearer ${authToken}` } })).json()
   expect(me.profile).toMatchObject({ wake_time: '08:00:00', onboarding_completed: true, language: 'fa' })
 
-  await page.getByRole('link', { name: fa.nav.profile }).click()
+  await page.getByRole('navigation', { name: fa.nav.main }).getByRole('link', { name: fa.nav.profile }).click()
   await page.getByRole('button', { name: fa.profile.logout }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: fa.profile.logout }).click()
   await expect(page).toHaveURL(/#\/auth/)
