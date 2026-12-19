@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { makeProfile } from '../test/fixtures'
+import type { GlucoseReading, InsulinDose, StressEntry } from '../types'
+import { buildSchedule, isReminderDone, nextOccurrence } from './schedule'
+
+describe('buildSchedule', () => {
+  it('turns the routine into ten daily reminders sorted by time', () => {
+    const schedule = buildSchedule(makeProfile())
+    expect(schedule.map((reminder) => [reminder.id, reminder.time])).toEqual([
+      ['glucose_fasting', '07:00'],
+      ['glucose_after_breakfast', '10:00'],
+      ['stress_morning', '10:30'],
+      ['glucose_before_lunch', '12:45'],
+      ['glucose_after_lunch', '15:00'],
+      ['stress_evening', '18:30'],
+      ['glucose_before_dinner', '19:45'],
+      ['glucose_after_dinner', '22:00'],
+      ['lantus_daily', '22:00'],
+      ['glucose_bedtime', '23:00'],
+    ])
+  })
+
+  it('links each glucose reminder to the form with its tag', () => {
+    const fasting = buildSchedule(makeProfile()).find((reminder) => reminder.id === 'glucose_fasting')
+    expect(fasting).toMatchObject({ type: 'glucose', glucoseTag: 'fasting', route: '/log/glucose?tag=fasting' })
+  })
+
+  it('uses sensible defaults when the routine is empty', () => {
+    const empty = makeProfile({
+      wake_time: null, sleep_time: null, breakfast_time: null, lunch_time: null, dinner_time: null,
+      lantus_time: null, morning_stress_time: null, evening_stress_time: null,
+    })
+    expect(buildSchedule(empty).map((reminder) => reminder.time)).toEqual(buildSchedule(makeProfile()).map((reminder) => reminder.time))
+  })
+})
+
+describe('isReminderDone', () => {
+  const schedule = buildSchedule(makeProfile())
+  const byId = (id: string) => schedule.find((reminder) => reminder.id === id)!
+  const none = { glucose: [], stress: [], insulin: [] }
+
+  it('matches glucose reminders by tag', () => {
+    const reading = { tag: 'fasting' } as GlucoseReading
+    expect(isReminderDone(byId('glucose_fasting'), { ...none, glucose: [reading] })).toBe(true)
+    expect(isReminderDone(byId('glucose_bedtime'), { ...none, glucose: [reading] })).toBe(false)
+  })
+
+  it('matches mood reminders by period and Lantus by insulin type', () => {
+    const morning = { period: 'morning' } as StressEntry
+    expect(isReminderDone(byId('stress_morning'), { ...none, stress: [morning] })).toBe(true)
+    expect(isReminderDone(byId('stress_evening'), { ...none, stress: [morning] })).toBe(false)
+    expect(isReminderDone(byId('lantus_daily'), { ...none, insulin: [{ type: 'novorapid' } as InsulinDose] })).toBe(false)
+    expect(isReminderDone(byId('lantus_daily'), { ...none, insulin: [{ type: 'lantus' } as InsulinDose] })).toBe(true)
+  })
+})
+
+describe('nextOccurrence', () => {
+  const from = new Date(2026, 5, 10, 12, 0)
+
+  it('is later today when the time has not passed yet', () => {
+    expect(new Date(nextOccurrence('18:30', from))).toEqual(new Date(2026, 5, 10, 18, 30))
+  })
+
+  it('is tomorrow when the time has passed or is right now', () => {
+    expect(new Date(nextOccurrence('07:00', from))).toEqual(new Date(2026, 5, 11, 7, 0))
+    expect(new Date(nextOccurrence('12:00', from))).toEqual(new Date(2026, 5, 11, 12, 0))
+  })
+})
