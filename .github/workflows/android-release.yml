@@ -52,7 +52,7 @@ jobs:
           DIACOO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           WEB_APP_URL: ${{ vars.ANDROID_WEB_APP_URL || 'https://diacooapp.ir/' }}
         run: >-
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
           -PversionCode="$VERSION_CODE"
           -PversionName="$VERSION_NAME"
           -PwebAppUrl="$WEB_APP_URL"

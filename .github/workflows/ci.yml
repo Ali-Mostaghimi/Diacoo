@@ -43,7 +43,7 @@ jobs:
       - run: python manage.py test
 
   frontend:
-    name: Frontend lint and build
+    name: Frontend tests and build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -57,10 +57,46 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    env:
+      APP_PORT: "8686"
+      DJANGO_SECRET_KEY: ci-only-not-secret-e2e-key-that-is-long-enough-123
+      # The tests create many accounts from one address.
+      THROTTLE_LOGIN: 1000/min
+      THROTTLE_REGISTER: 1000/hour
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Diacoo (the production image with PostgreSQL)
+        run: docker compose up -d --build --wait
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - name: Server logs
+        if: failure()
+        run: docker compose logs app
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
   android:
-    name: Android build
+    name: Android tests and build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,14 +108,20 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
+      - run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-test-report
+          path: android/app/build/reports/tests
+          retention-days: 7
 
   # Deploys the web app to Liara after the tests pass on main (on a push or a
   # manual run from the Actions tab). It is skipped
   # until the repository variable LIARA_APP_NAME is set. See docs/LIARA.md.
   deploy:
     name: Deploy to Liara
-    needs: [backend, frontend]
+    needs: [backend, frontend, e2e, android]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.LIARA_APP_NAME != ''
     runs-on: ubuntu-latest
     concurrency:

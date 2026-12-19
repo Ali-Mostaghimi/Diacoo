@@ -134,6 +134,24 @@ repository settings:
 Keep a backup of the keystore: without it, no update can be installed over
 the published app.
 
+## Tests
+
+Every push and pull request runs all of them on GitHub Actions; deployment
+to Liara waits until they pass.
+
+| Part | What is tested | Run locally |
+| --- | --- | --- |
+| Backend | API, per-user data isolation, sign-in security, private photos (Django tests on PostgreSQL) | `cd backend && python manage.py test` |
+| Frontend | Glucose ranges, dates, reminder plan, translations, API client, store, time picker, sign-in, session guard (Vitest) | `cd frontend && npm test` |
+| End to end | Sign-up and onboarding, logging and editing, meal photos, privacy between users, language, sign-out (Playwright on the Docker image) | `docker compose up -d`, then `cd frontend && npm run test:e2e` |
+| Android | Reminder parsing, storage, alarm scheduling, notifications, reboot, JavaScript bridge, photo picker (Robolectric) | `cd android && ./gradlew testDebugUnitTest` |
+
+The end-to-end tests expect the app on `http://localhost:8686` (set
+`APP_PORT=8686` and raise `THROTTLE_LOGIN`/`THROTTLE_REGISTER`, as CI does,
+or point `E2E_BASE_URL` elsewhere). `npx playwright install chromium` fetches
+the browser once, or use an installed Chrome with `E2E_BROWSER_CHANNEL=chrome`.
+The frontend needs Node 22.12 or newer.
+
 ## Configuration
 
 The defaults are the safe ones, so production needs only the secret, the
