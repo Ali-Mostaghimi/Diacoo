@@ -19,8 +19,9 @@ export async function openApp(page: Page, language: Language, theme: 'light' | '
   await page.evaluate(([state]) => localStorage.setItem('diacoo-app-store', JSON.stringify({ state, version: 2 })), [
     { authToken: tokens.access, refreshToken: tokens.refresh, language, theme },
   ] as const)
-  await page.goto(`/#${path}`)
-  await page.reload()
+  // A new query string forces a full page load, so the app starts with these
+  // settings already in place instead of reacting to a hash change first.
+  await page.goto(`/?boot=${Date.now()}#${path}`)
 }
 
 export type Account = { username: string; password: string; access: string; refresh: string }

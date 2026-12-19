@@ -9,8 +9,8 @@ test('a new user signs up, sets a routine, and signs out', async ({ page, reques
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
 
   await page.getByRole('button', { name: fa.auth.toRegister }).click()
-  await page.getByLabel(fa.auth.firstName).fill('سارا')
-  await page.getByLabel(fa.auth.username).fill(username)
+  await page.getByLabel(fa.auth.firstName, { exact: true }).fill('سارا')
+  await page.getByLabel(fa.auth.username, { exact: true }).fill(username)
   await page.getByLabel(fa.auth.password, { exact: false }).fill(password)
   await page.getByRole('button', { name: fa.auth.register }).click()
   await expect(page).toHaveURL(/#\/onboarding/)
@@ -45,7 +45,7 @@ test('a new user signs up, sets a routine, and signs out', async ({ page, reques
 
 test('a wrong password shows a clear message', async ({ page }) => {
   await openApp(page, 'fa', 'light', undefined, '/auth')
-  await page.getByLabel(fa.auth.username).fill('nobody_here')
+  await page.getByLabel(fa.auth.username, { exact: true }).fill('nobody_here')
   await page.getByLabel(fa.auth.password, { exact: false }).fill('not-the-password')
   await page.getByRole('button', { name: fa.auth.login }).click()
   await expect(page.getByRole('alert')).toHaveText(fa.errors.invalidCredentials)
@@ -55,8 +55,8 @@ test('sign-up refuses a weak password with the reason', async ({ page }) => {
   const { username } = newCredentials('weak')
   await openApp(page, 'en', 'light', undefined, '/auth')
   await page.getByRole('button', { name: messages.en.auth.toRegister }).click()
-  await page.getByLabel(messages.en.auth.firstName).fill('Weak')
-  await page.getByLabel(messages.en.auth.username).fill(username)
+  await page.getByLabel(messages.en.auth.firstName, { exact: true }).fill('Weak')
+  await page.getByLabel(messages.en.auth.username, { exact: true }).fill(username)
   await page.getByLabel(messages.en.auth.password, { exact: false }).fill('12345678')
   await page.getByRole('button', { name: messages.en.auth.register }).click()
   await expect(page.getByRole('alert')).toContainText(/common|numeric/i)
