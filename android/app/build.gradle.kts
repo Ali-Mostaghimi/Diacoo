@@ -2,6 +2,14 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// CI passes these as -P properties; local builds fall back to the defaults.
+val appVersionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 1
+val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0"
+val releaseWebAppUrl = providers.gradleProperty("webAppUrl").orNull ?: "https://diacooapp.ir/"
+
+// Release signing comes from the environment, never from the repository.
+val releaseKeystore = System.getenv("DIACOO_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "ir.diacooapp"
     compileSdk {
@@ -12,10 +20,21 @@ android {
         applicationId = "ir.diacooapp"
         minSdk = 21
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("DIACOO_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DIACOO_KEY_ALIAS")
+                keyPassword = System.getenv("DIACOO_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -25,7 +44,8 @@ android {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
-            buildConfigField("String", "WEB_APP_URL", "\"https://diacooapp.ir/\"")
+            buildConfigField("String", "WEB_APP_URL", "\"$releaseWebAppUrl\"")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = false
             proguardFiles(

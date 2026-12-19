@@ -57,6 +57,13 @@ and get reminded at the right time of day.
 </p>
 </details>
 
+## Install the Android app
+
+Download **[Diacoo.apk](https://github.com/Ali-Mostaghimi/Diacoo/releases/latest/download/Diacoo.apk)**
+from the [latest release](https://github.com/Ali-Mostaghimi/Diacoo/releases/latest)
+on your phone and open it. Android asks once to allow installing apps from
+your browser or file manager. Later versions install over the old one.
+
 ## Tech stack
 
 | Part | Stack |
@@ -111,6 +118,21 @@ Debug builds load the web app from `http://10.0.2.2:8686/` (the host machine
 as seen from the emulator) and release builds from `https://diacooapp.ir/`;
 both are set in `android/app/build.gradle.kts`. Release builds only allow
 HTTPS.
+
+Every push to `main` that changes `android/` builds a signed release APK and
+publishes it as a [GitHub release](https://github.com/Ali-Mostaghimi/Diacoo/releases)
+(workflow `android-release.yml`, also runnable by hand). It needs these
+repository settings:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | secret | the release keystore, base64-encoded |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | secret | its passwords |
+| `ANDROID_KEY_ALIAS` | secret | the key alias |
+| `ANDROID_WEB_APP_URL` | variable | address the app opens; defaults to `https://diacooapp.ir/` |
+
+Keep a backup of the keystore: without it, no update can be installed over
+the published app.
 
 ## Configuration
 
@@ -214,6 +236,11 @@ doses and treatment.
 cp .env.example .env
 docker compose up --build -d
 ```
+
+**اپ اندروید:** فایل
+[Diacoo.apk](https://github.com/Ali-Mostaghimi/Diacoo/releases/latest/download/Diacoo.apk)
+را روی گوشی دانلود و باز کنید. اندروید یک بار اجازه‌ی نصب از این منبع را می‌خواهد.
+نسخه‌های بعدی روی همین نسخه نصب می‌شوند.
 
 برای راه‌اندازی روی لیارا با GitHub Actions، راهنمای [docs/LIARA.md](docs/LIARA.md)
 و برای سرور شخصی (VPS) راهنمای [docs/DOCKER.md](docs/DOCKER.md) را ببینید.
