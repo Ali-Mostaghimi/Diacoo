@@ -11,11 +11,24 @@ class UserOwnedSerializer(serializers.ModelSerializer):
         read_only_fields = ('id', 'user', 'created_at', 'updated_at')
 
 
-class GlucoseReadingSerializer(UserOwnedSerializer):
+class TimedEntrySerializer(UserOwnedSerializer):
+    # The view looks for an earlier copy, so a repeated id is not an error here.
+    client_id = serializers.UUIDField(required=False, write_only=True)
+
     class Meta(UserOwnedSerializer.Meta):
+        validators = []
+
+    def update(self, instance, validated_data):
+        validated_data.pop('client_id', None)
+        return super().update(instance, validated_data)
+
+
+class GlucoseReadingSerializer(TimedEntrySerializer):
+    class Meta(TimedEntrySerializer.Meta):
         model = GlucoseReading
         fields = (
             'id',
+            'client_id',
             'user',
             'date',
             'time',
@@ -66,11 +79,12 @@ class GlucoseReadingSerializer(UserOwnedSerializer):
             )
 
 
-class MealSerializer(UserOwnedSerializer):
-    class Meta(UserOwnedSerializer.Meta):
+class MealSerializer(TimedEntrySerializer):
+    class Meta(TimedEntrySerializer.Meta):
         model = Meal
         fields = (
             'id',
+            'client_id',
             'user',
             'date',
             'time',
@@ -96,11 +110,12 @@ class MealSerializer(UserOwnedSerializer):
         return data
 
 
-class InsulinDoseSerializer(UserOwnedSerializer):
-    class Meta(UserOwnedSerializer.Meta):
+class InsulinDoseSerializer(TimedEntrySerializer):
+    class Meta(TimedEntrySerializer.Meta):
         model = InsulinDose
         fields = (
             'id',
+            'client_id',
             'user',
             'date',
             'time',
@@ -112,11 +127,12 @@ class InsulinDoseSerializer(UserOwnedSerializer):
         )
 
 
-class ActivitySerializer(UserOwnedSerializer):
-    class Meta(UserOwnedSerializer.Meta):
+class ActivitySerializer(TimedEntrySerializer):
+    class Meta(TimedEntrySerializer.Meta):
         model = Activity
         fields = (
             'id',
+            'client_id',
             'user',
             'date',
             'time',
@@ -143,11 +159,12 @@ class SleepEntrySerializer(UserOwnedSerializer):
         )
 
 
-class StressEntrySerializer(UserOwnedSerializer):
-    class Meta(UserOwnedSerializer.Meta):
+class StressEntrySerializer(TimedEntrySerializer):
+    class Meta(TimedEntrySerializer.Meta):
         model = StressEntry
         fields = (
             'id',
+            'client_id',
             'user',
             'date',
             'time',

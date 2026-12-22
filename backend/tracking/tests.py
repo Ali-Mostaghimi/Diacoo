@@ -1,6 +1,7 @@
 import io
 import shutil
 import tempfile
+import uuid
 from datetime import date, time
 
 from django.contrib.auth.models import User
@@ -144,3 +145,62 @@ class MealPhotoPrivacyTests(APITestCase):
         response = self.create_meal(png_upload())
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('image', response.json())
+
+
+class RepeatedUploadTests(APITestCase):
+    """The Android app sends an entry again when it did not hear back."""
+
+    url = '/api/tracking/insulin-doses/'
+
+    def setUp(self):
+        self.alice = User.objects.create_user('alice', password='alice-password')
+        self.bob = User.objects.create_user('bob', password='bob-password')
+        self.dose = {'type': 'lantus', 'amount': '14', 'date': '2026-12-20', 'time': '22:00', 'client_id': str(uuid.uuid4())}
+
+    def test_sending_an_entry_again_keeps_one_copy(self):
+        self.client.force_authenticate(self.alice)
+        first = self.client.post(self.url, self.dose, format='json')
+        second = self.client.post(self.url, self.dose, format='json')
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED, first.content)
+        self.assertEqual(second.status_code, status.HTTP_200_OK, second.content)
+        self.assertEqual(first.json()['id'], second.json()['id'])
+        self.assertEqual(first.json()['date'], '2026-12-20')
+        self.assertEqual(InsulinDose.objects.count(), 1)
+
+    def test_the_same_id_from_another_user_is_a_separate_entry(self):
+        for user in (self.alice, self.bob):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.post(self.url, self.dose, format='json').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(InsulinDose.objects.count(), 2)
+
+    def test_entries_without_an_id_are_always_added(self):
+        self.client.force_authenticate(self.alice)
+        del self.dose['client_id']
+        for _ in range(2):
+            self.assertEqual(self.client.post(self.url, self.dose, format='json').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(InsulinDose.objects.count(), 2)
+
+    def test_upload_token_can_only_add_entries(self):
+        self.assertEqual(self.client.post('/api/auth/upload-token/').status_code, status.HTTP_401_UNAUTHORIZED)
+        login = self.client.post('/api/auth/token/', {'username': 'alice', 'password': 'alice-password'}).json()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login['access']}")
+        token = self.client.post('/api/auth/upload-token/').json()['token']
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        created = self.client.post(self.url, self.dose, format='json')
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(InsulinDose.objects.get().user, self.alice)
+
+        entry = f"{self.url}{created.json()['id']}/"
+        for response in (
+            self.client.get(self.url), self.client.get(entry), self.client.patch(entry, {'amount': 1}),
+            self.client.delete(entry), self.client.get('/api/auth/me/'), self.client.post('/api/auth/upload-token/'),
+        ):
+            self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_normal_and_broken_tokens_still_work_as_before(self):
+        login = self.client.post('/api/auth/token/', {'username': 'alice', 'password': 'alice-password'}).json()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login['access']}")
+        self.assertEqual(self.client.post(self.url, self.dose, format='json').status_code, status.HTTP_201_CREATED)
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer nonsense')
+        self.assertEqual(self.client.post(self.url, self.dose, format='json').status_code, status.HTTP_401_UNAUTHORIZED)

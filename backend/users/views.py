@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView, TokenRefreshView
 
 from .serializers import RegisterSerializer, UserProfileSerializer, UserWithProfileSerializer
+from .tokens import UploadToken
 
 
 class RegisterView(generics.CreateAPIView):
@@ -32,6 +33,15 @@ class LogoutView(TokenBlacklistView):
 
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'refresh'
+
+
+class UploadTokenView(APIView):
+    """Issues a token that can only add entries, for the Android app's uploads."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        return Response({'token': str(UploadToken.for_user(request.user))})
 
 
 class CurrentUserView(APIView):

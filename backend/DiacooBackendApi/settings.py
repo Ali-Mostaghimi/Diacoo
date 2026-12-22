@@ -206,6 +206,10 @@ REST_FRAMEWORK = {
     'NUM_PROXIES': int(os.getenv('NUM_PROXIES', '1')),
 }
 
+# For the Android app's background uploads (see users.tokens). Renewed whenever
+# the app is opened.
+UPLOAD_TOKEN_LIFETIME = timedelta(days=int(os.getenv('JWT_UPLOAD_DAYS', '30')))
+
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_MINUTES', '30'))),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=int(os.getenv('JWT_REFRESH_DAYS', '30'))),

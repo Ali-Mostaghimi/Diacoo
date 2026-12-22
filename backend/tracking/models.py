@@ -24,10 +24,15 @@ class UserTimedEntry(TimestampedModel):
     date = models.DateField(default=timezone.localdate, db_index=True)
     time = models.TimeField(default=local_time_now)
     timestamp = models.DateTimeField(default=timezone.now, db_index=True)
+    # Chosen by the app. Sending an entry again with the same id does not add a copy.
+    client_id = models.UUIDField(blank=True, null=True, editable=False)
 
     class Meta:
         abstract = True
         ordering = ('-date', '-time', '-created_at')
+        constraints = [
+            models.UniqueConstraint(fields=('user', 'client_id'), name='unique_%(class)s_client_id'),
+        ]
 
     def save(self, *args, **kwargs):
         combined = datetime.combine(self.date, self.time)
