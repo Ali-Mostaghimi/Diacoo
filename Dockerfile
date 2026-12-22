@@ -9,7 +9,25 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM ${DOCKER_REGISTRY}/library/python:3.12-slim
+# Installs the Python packages and collects the static files, so that pip's
+# leftovers stay out of the final image. Liara stops builds after about five
+# minutes, pushing the image included, so its size matters.
+FROM ${DOCKER_REGISTRY}/library/python:3.12-alpine AS backend
+ENV PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir --no-compile --prefix=/install -r requirements.txt \
+    && cd /install/lib/python3.12/site-packages \
+    && find django rest_framework rest_framework_simplejwt -path '*/locale/*' -prune \
+        ! -name fa ! -name en ! -name '*.py' -exec rm -rf {} + \
+    && cp -a /install/. /usr/local/
+COPY backend/ .
+RUN DJANGO_SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput
+COPY --from=frontend /frontend/dist /app/frontend_dist
+COPY docker-entrypoint.sh /install/bin/docker-entrypoint.sh
+RUN chmod +x /install/bin/docker-entrypoint.sh
+
+FROM ${DOCKER_REGISTRY}/library/python:3.12-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -18,19 +36,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN addgroup --system django && adduser --system --ingroup django django
+# The entrypoint needs the full setpriv; the one in BusyBox cannot change users.
+RUN apk add --no-cache setpriv \
+    && addgroup -S django && adduser -S -G django django \
+    && mkdir -p "$MEDIA_ROOT" && chown -R django:django /app
 
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY backend/ .
-COPY --from=frontend /frontend/dist /app/frontend_dist
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-
-RUN DJANGO_SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput \
-    && mkdir -p "$MEDIA_ROOT" \
-    && chown -R django:django /app \
-    && chmod +x /usr/local/bin/docker-entrypoint.sh
+COPY --from=backend /install /usr/local
+COPY --from=backend --chown=django:django /app /app
 
 EXPOSE 8000
 
