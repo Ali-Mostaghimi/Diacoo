@@ -1,7 +1,10 @@
 package ir.diacooapp
 
 import android.Manifest
+import android.app.Activity
 import android.app.AlarmManager
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.pm.ApplicationInfo
 import android.content.Context
 import android.content.Intent
@@ -9,6 +12,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.ValueCallback
@@ -19,6 +23,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
@@ -31,13 +37,25 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-    // The page's <input type="file"> (meal photos) goes through the system picker.
+    // The page's <input type="file"> (meal photos) goes through the system picker,
+    // or straight to the camera when the input has the capture attribute.
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             pendingFileCallback?.onReceiveValue(pickedFiles(result.resultCode, result.data))
             pendingFileCallback = null
+        }
+
+    private var pendingPhoto: Uri? = null
+
+    private val cameraLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            // The camera writes to the file it was given and returns no data.
+            val photo = pendingPhoto.takeIf { result.resultCode == Activity.RESULT_OK }
+            pendingFileCallback?.onReceiveValue(photo?.let { arrayOf(it) })
+            pendingFileCallback = null
+            pendingPhoto = null
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +86,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         NativeEventBridge.attach(webView)
         handleIncomingRoute(intent)
+        UploadWorker.startIfNeeded(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -117,12 +136,13 @@ class MainActivity : ComponentActivity() {
                 ): Boolean {
                     pendingFileCallback?.onReceiveValue(null)
                     pendingFileCallback = filePathCallback
+                    if (fileChooserParams?.isCaptureEnabled == true && openCamera()) return true
                     val chooser = fileChooserParams?.createIntent()
                         ?: Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
                     return try {
                         fileChooserLauncher.launch(chooser)
                         true
-                    } catch (error: android.content.ActivityNotFoundException) {
+                    } catch (_: ActivityNotFoundException) {
                         pendingFileCallback = null
                         false
                     }
@@ -148,9 +168,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Opens the camera app for a new photo. False when the phone has none. */
+    private fun openCamera(): Boolean {
+        val folder = File(cacheDir, "camera").apply { mkdirs() }
+        // Earlier photos are already saved or uploaded by now.
+        folder.listFiles()?.forEach { it.delete() }
+        val file = File(folder, "meal_${System.currentTimeMillis()}.jpg")
+        val photo = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            putExtra(MediaStore.EXTRA_OUTPUT, photo)
+            clipData = ClipData.newRawUri("", photo)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        return try {
+            pendingPhoto = photo
+            cameraLauncher.launch(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            pendingPhoto = null
+            false
+        }
+    }
+
     private fun handleIncomingRoute(intent: Intent?) {
         val route = intent?.getStringExtra(Constants.EXTRA_ROUTE) ?: return
         if (Constants.WEB_APP_URL.isBlank()) return
+        // Once only: coming back from the camera or the picker resumes the
+        // activity too, and must not leave the form the user is filling in.
+        intent.removeExtra(Constants.EXTRA_ROUTE)
 
         val targetUrl = "${Constants.WEB_APP_URL.trimEnd('/')}/${route.trimStart('/')}"
         if (webView.url != targetUrl) {

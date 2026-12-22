@@ -41,7 +41,11 @@ and get reminded at the right time of day.
 - **Onboarding** that turns the user's routine and insulin plan into daily
   reminders, editable later from the profile.
 - **Android app** that wraps the web app in a WebView and fires native
-  notifications for reminders.
+  notifications with their own sound for reminders. Meal photos come from the
+  camera or the gallery.
+- **Nothing lost on a weak connection**: the Android app first saves a new
+  entry in a local database, then WorkManager sends it and keeps trying, also
+  after the app is closed. The app shows what has not been sent yet.
 
 <details>
 <summary>More screenshots</summary>
@@ -70,7 +74,7 @@ your browser or file manager. Later versions install over the old one.
 | --- | --- |
 | [`backend/`](backend) | Python 3.12, Django 6, Django REST Framework, Simple JWT, PostgreSQL, Gunicorn |
 | [`frontend/`](frontend) | React, TypeScript, Vite, Zustand, Vazirmatn font |
-| [`android/`](android) | Kotlin, Android WebView, AlarmManager notifications |
+| [`android/`](android) | Kotlin, Android WebView, AlarmManager notifications, SQLite and WorkManager uploads |
 
 ## Quick start
 
@@ -119,6 +123,9 @@ as seen from the emulator) and release builds from `https://diacooapp.ir/`;
 both are set in `android/app/build.gradle.kts`. Release builds only allow
 HTTPS.
 
+To change the reminder sound, for example to a recorded voice, replace
+`android/app/src/main/res/raw/diacoo_reminder.wav` and keep the name.
+
 Every push to `main` that changes `android/` builds a signed release APK and
 publishes it as a [GitHub release](https://github.com/Ali-Mostaghimi/Diacoo/releases)
 (workflow `android-release.yml`, also runnable by hand). It needs these
@@ -144,7 +151,7 @@ to Liara waits until they pass.
 | Backend | API, per-user data isolation, sign-in security, private photos (Django tests on PostgreSQL) | `cd backend && python manage.py test` |
 | Frontend | Glucose ranges, dates, reminder plan, translations, API client, store, time picker, sign-in, session guard (Vitest) | `cd frontend && npm test` |
 | End to end | Sign-up and onboarding, logging and editing, meal photos, privacy between users, language, sign-out (Playwright on the Docker image) | `docker compose up -d`, then `cd frontend && npm run test:e2e` |
-| Android | Reminder parsing, storage, alarm scheduling, notifications, reboot, JavaScript bridge, photo picker (Robolectric) | `cd android && ./gradlew testDebugUnitTest` |
+| Android | Reminder parsing, storage, alarm scheduling, notifications, reboot, JavaScript bridge, camera and photo picker, unsent entries (Robolectric) | `cd android && ./gradlew testDebugUnitTest` |
 
 The end-to-end tests expect the app on `http://localhost:8686` (set
 `APP_PORT=8686` and raise `THROTTLE_LOGIN`/`THROTTLE_REGISTER`, as CI does,
@@ -171,6 +178,7 @@ database and the host names.
 | `MEDIA_ROOT` | `backend/media` | Where meal photos are stored |
 | `MAX_UPLOAD_MB` | `10` | Largest accepted photo |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | `30`, `30` | Token lifetimes |
+| `JWT_UPLOAD_DAYS` | `30` | Lifetime of the Android app's upload token, which can only add entries |
 | `THROTTLE_LOGIN`, `THROTTLE_REGISTER` | `10/min`, `10/hour` | Per-IP limits on sign-in and sign-up |
 | `CORS_ALLOWED_ORIGINS` | | Only if the web app is served from another origin |
 | `DOCKER_REGISTRY` | `docker.io` | Registry for base images |

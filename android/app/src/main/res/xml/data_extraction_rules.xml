@@ -1,19 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. Unsent entries and upload tokens stay on this phone. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="database" path="diacoo_outbox.db" />
+        <exclude domain="file" path="outbox/" />
+        <exclude domain="sharedpref" path="diacoo_upload_tokens.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="database" path="diacoo_outbox.db" />
+        <exclude domain="file" path="outbox/" />
+        <exclude domain="sharedpref" path="diacoo_upload_tokens.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

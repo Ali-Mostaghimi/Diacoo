@@ -44,7 +44,7 @@ class ReceiversTest {
         val shown = shadowOf(notifications).allNotifications.single()
         assertEquals("Diacoo", shadowOf(shown).contentTitle)
         assertEquals("Glucose after lunch", shadowOf(shown).contentText)
-        assertEquals("glucose", shown.channelId)
+        assertEquals("glucose_v2", shown.channelId)
 
         val opens = shadowOf(shown.contentIntent).savedIntent
         assertEquals(MainActivity::class.java.name, opens.component?.className)
@@ -83,8 +83,20 @@ class ReceiversTest {
     fun `creates a notification channel for every reminder type`() {
         NotificationHelper.ensureChannels(context)
         assertEquals(
-            setOf("glucose", "insulin", "meal", "stress", "activity", "general"),
+            setOf("glucose_v2", "insulin_v2", "meal_v2", "stress_v2", "activity_v2", "general_v2"),
             notifications.notificationChannels.map { it.id }.toSet()
         )
+    }
+
+    @Test
+    fun `reminders play the Diacoo sound, also after an update from the default sound`() {
+        notifications.createNotificationChannel(
+            android.app.NotificationChannel("glucose", "Glucose reminders", NotificationManager.IMPORTANCE_HIGH)
+        )
+        NotificationHelper.ensureChannels(context)
+        assertEquals(null, notifications.getNotificationChannel("glucose"))
+        val sound = notifications.getNotificationChannel("glucose_v2").sound
+        assertEquals("android.resource://ir.diacooapp/raw/diacoo_reminder", sound.toString())
+        assertTrue(context.resources.getIdentifier("diacoo_reminder", "raw", context.packageName) != 0)
     }
 }

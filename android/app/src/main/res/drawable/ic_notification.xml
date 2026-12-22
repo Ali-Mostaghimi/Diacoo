@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Diacoo mark as a status bar icon: only its shape is shown. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="45"
+        android:translateX="-26"
+        android:translateY="-26">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M47.00,31.60H61.00A15.40,15.40 0 0 1 76.40,47.00V61.00A15.40,15.40 0 0 1 61.00,76.40H37.20A5.60,5.60 0 0 1 31.60,70.80V47.00A15.40,15.40 0 0 1 47.00,31.60ZM48.06,48.06A5.60,8.40 -45 1 0 59.94,59.94A5.60,8.40 -45 1 0 48.06,48.06Z" />
+    </group>
+</vector>
