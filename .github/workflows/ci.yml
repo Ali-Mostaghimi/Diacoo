@@ -133,6 +133,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm install -g @liara/cli@9
+      # Waits for the build and release on Liara, so this job fails when they do.
       - name: Deploy
         env:
           LIARA_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
@@ -144,4 +145,3 @@ jobs:
           --platform=docker
           --port=8000
           --no-app-logs
-          --detach
