@@ -7,6 +7,7 @@ import { LanguageSegmented } from '../components/LanguageToggle'
 import { SectionCard } from '../components/SectionCard'
 import { useI18n } from '../i18n'
 import { clearReminders } from '../lib/diacooNative'
+import { closeOutbox, useOutbox } from '../lib/outbox'
 import { accountApi } from '../lib/trackingApi'
 import { useAppStore, type ThemePreference } from '../store/useAppStore'
 
@@ -14,18 +15,20 @@ const themeIcons: Record<ThemePreference, IconName> = { system: 'clock', light: 
 
 export function ProfilePage() {
   const navigate = useNavigate()
-  const { m, time, num } = useI18n()
+  const { m, t, time, num } = useI18n()
   const user = useAppStore((state) => state.user)!
   const theme = useAppStore((state) => state.theme)
   const setTheme = useAppStore((state) => state.setTheme)
   const logout = useAppStore((state) => state.logout)
   const [confirming, setConfirming] = useState(false)
+  const waiting = useOutbox((state) => state.entries.length)
   const { profile } = user
 
   function signOut() {
     const { refreshToken } = useAppStore.getState()
     if (refreshToken) void accountApi.logout(refreshToken)
     clearReminders(profile)
+    closeOutbox()
     logout()
     navigate('/auth', { replace: true })
   }
@@ -84,7 +87,7 @@ export function ProfilePage() {
       <p className="disclaimer">{m.profile.disclaimer}</p>
 
       {confirming ? (
-        <ConfirmDialog message={m.profile.confirmLogout} confirmLabel={m.profile.logout} onConfirm={signOut} onCancel={() => setConfirming(false)} />
+        <ConfirmDialog message={waiting ? t(m.outbox.confirmLogout, { count: num(waiting, 0) }) : m.profile.confirmLogout} confirmLabel={m.profile.logout} onConfirm={signOut} onCancel={() => setConfirming(false)} />
       ) : null}
     </div>
   )

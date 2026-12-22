@@ -4,6 +4,7 @@ import { useI18n } from '../i18n'
 import { useAppStore } from '../store/useAppStore'
 import { AddSheet } from './AddSheet'
 import { Icon } from './Icon'
+import { OutboxBanner } from './OutboxBanner'
 import type { IconName } from './Icon'
 import { Toast } from './Toast'
 
@@ -40,6 +41,7 @@ export function AppShell() {
             ) : null}
           </header>
         ) : null}
+        <OutboxBanner visible={isTab} />
         <Outlet />
       </main>
 

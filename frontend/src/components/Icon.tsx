@@ -12,6 +12,7 @@ const paths = {
   moon: <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
   camera: <><path d="M4 7h4l1.5-2h5L16 7h4v12H4Z" /><circle cx="12" cy="13" r="3" /></>,
+  image: <><path d="M4 5h16v14H4Z" /><circle cx="9" cy="10" r="1.6" /><path d="m5 18 5-5 3 3 3-3 4 4" /></>,
   check: <path d="m5 12 4 4L19 6" />,
   back: <path d="m10 6 6 6-6 6" />,
   forward: <path d="m14 6-6 6 6 6" />,

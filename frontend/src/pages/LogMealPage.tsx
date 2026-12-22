@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
 import { useI18n } from '../i18n'
 import { nowTime, shortTime, toMinutes } from '../lib/dates'
+import { shrinkPhoto } from '../lib/photo'
 import { useEntryForm } from '../lib/useEntryForm'
 import { useAppStore } from '../store/useAppStore'
 import type { Meal } from '../types'
@@ -31,6 +32,7 @@ export function LogMealPage() {
   const [image, setImage] = useState<File | null>(null)
   const [existingImage, setExistingImage] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [photoMissing, setPhotoMissing] = useState(false)
   const form = useEntryForm('meal', (entry) => {
     setTime(shortTime(entry.time))
     setMeal(entry.meal)
@@ -45,22 +47,25 @@ export function LogMealPage() {
     return () => URL.revokeObjectURL(url)
   }, [image])
 
-  function pickImage(file: File | null) {
-    if (file && file.size > MAX_PHOTO_MB * 1024 * 1024) {
+  async function pickImage(input: HTMLInputElement) {
+    const picked = input.files?.[0]
+    // Lets the same photo be picked again later.
+    input.value = ''
+    // Backing out of the camera or the gallery keeps the current photo.
+    if (!picked) return
+    const file = await shrinkPhoto(picked)
+    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
       showToast(t(m.meal.photoTooLarge, { size: num(MAX_PHOTO_MB) }), 'error')
       return
     }
     setImage(file)
+    setPhotoMissing(false)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData()
-    data.append('meal', meal)
-    data.append('carbs', String(carbs))
-    data.append('time', time)
-    if (image) data.append('image', image)
-    form.save(data, m.meal.saved)
+    if (!image && !form.editing) return setPhotoMissing(true)
+    form.save({ meal, carbs, time, ...(image ? { image } : {}) }, m.meal.saved)
   }
 
   const shownImage = preview ?? existingImage
@@ -93,15 +98,24 @@ export function LogMealPage() {
             </div>
           </div>
 
-          <label className={`photo-dropzone${shownImage ? ' has-image' : ''}`}>
-            <input required={!form.editing} type="file" accept="image/*" onChange={(event) => pickImage(event.target.files?.[0] || null)} />
+          <div className={`photo-dropzone${shownImage ? ' has-image' : ''}`} role="group" aria-label={m.meal.photo}>
             {shownImage ? <img src={shownImage} alt="" /> : <span className="photo-icon"><Icon name="camera" size={25} /></span>}
             <strong>{preview ? m.meal.photoChange : existingImage ? m.meal.photoKeep : m.meal.photo}</strong>
             {!shownImage ? <small>{m.meal.photoHint}</small> : null}
-          </label>
+            <div className="photo-sources">
+              <label className="photo-source">
+                <input type="file" accept="image/*" capture="environment" onChange={(event) => pickImage(event.target)} />
+                <Icon name="camera" size={19} /> {m.meal.takePhoto}
+              </label>
+              <label className="photo-source">
+                <input type="file" accept="image/*" onChange={(event) => pickImage(event.target)} />
+                <Icon name="image" size={19} /> {m.meal.fromGallery}
+              </label>
+            </div>
+          </div>
 
           <div className="info-note"><Icon name="bell" size={19} /><span>{m.meal.reminder}</span></div>
-          <FormError message={form.error} />
+          <FormError message={photoMissing ? m.meal.photoMissing : form.error} />
           <SubmitButton saving={form.saving} tone="orange-button">{m.meal.submit}</SubmitButton>
         </form>
       )}

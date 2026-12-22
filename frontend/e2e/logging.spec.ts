@@ -32,7 +32,7 @@ test('logs a meal with a photo that only a signed link can open', async ({ page,
   const account = await createAccount(request, 'en', 'Lena')
   await signIn(page, account, 'en', '/log/meal')
 
-  await page.locator('input[type=file]').setInputFiles({ name: 'lunch.png', mimeType: 'image/png', buffer: tinyPng })
+  await page.getByLabel(en.meal.fromGallery).setInputFiles({ name: 'lunch.png', mimeType: 'image/png', buffer: tinyPng })
   await expect(page.getByText(en.meal.photoChange)).toBeVisible()
   await page.locator('button.form-submit').click()
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -54,6 +54,6 @@ test('logs a meal with a photo that only a signed link can open', async ({ page,
 test('refuses a photo over the size limit before uploading', async ({ page, request }) => {
   const account = await createAccount(request, 'en')
   await signIn(page, account, 'en', '/log/meal')
-  await page.locator('input[type=file]').setInputFiles({ name: 'huge.png', mimeType: 'image/png', buffer: Buffer.alloc(11 * 1024 * 1024) })
+  await page.getByLabel(en.meal.fromGallery).setInputFiles({ name: 'huge.png', mimeType: 'image/png', buffer: Buffer.alloc(11 * 1024 * 1024) })
   await expect(page.getByText('The photo must be smaller than 10 MB.')).toBeVisible()
 })

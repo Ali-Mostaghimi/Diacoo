@@ -28,6 +28,8 @@ export const accountApi = {
   updateProfile: async (data: Partial<Profile>) => (await apiClient.patch<Profile>('/users/profile/', data)).data,
   login: async (username: string, password: string) =>
     (await apiClient.post<{ access: string; refresh: string }>('/auth/token/', { username, password })).data,
+  /** A token that can only add entries, for uploads by the Android app in the background. */
+  uploadToken: async () => (await apiClient.post<{ token: string }>('/auth/upload-token/')).data.token,
   /** Revokes the refresh token on the server. Sign-out goes on even if this fails. */
   logout: (refresh: string) => apiClient.post('/auth/logout/', { refresh }).catch(() => undefined),
   register: (data: { username: string; password: string; first_name: string; email: string }) =>
