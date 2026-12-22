@@ -131,7 +131,9 @@ class QuickLog private constructor(private val state: JSONObject) {
         for (index in 0 until steps.length()) {
             fields.put(steps.getJSONObject(index).getString("name"), answers.get(index))
         }
-        val now = Date()
+        // An activity is logged when it is over, but its time is when it started.
+        val minutesBefore = form.optString("minutesBefore").let { if (it.isEmpty()) 0L else fields.getLong(it) }
+        val now = Date(System.currentTimeMillis() - minutesBefore * 60_000)
         // Locale.US keeps Latin digits on phones set to Persian or Arabic.
         fields.put("date", SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now))
         fields.put("time", SimpleDateFormat("HH:mm", Locale.US).format(now))

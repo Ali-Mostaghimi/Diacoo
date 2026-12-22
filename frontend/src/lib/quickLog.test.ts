@@ -37,6 +37,22 @@ it('offers the five moods for the right part of the day', () => {
   expect(evening.steps[0]).toMatchObject({ name: 'mood', options: { length: 5 } })
 })
 
+it('offers the NovoRapid dose of that meal', () => {
+  expect(quickLog('novorapid_lunch', { language: 'en' })).toMatchObject({
+    path: '/api/tracking/insulin-doses/', fields: { type: 'novorapid' }, steps: [{ name: 'amount', suggestion: { value: 8 } }],
+  })
+})
+
+it('asks for the carbs of a meal, and for the length and intensity of an activity', () => {
+  expect(quickLog('meal_dinner')).toMatchObject({
+    path: '/api/tracking/meals/', fields: { meal: 'dinner' }, steps: [{ name: 'carbs', options: { length: 5 } }],
+  })
+  const activity = quickLog('activity_daily')!
+  expect(activity.path).toBe('/api/tracking/activities/')
+  expect(activity.minutesBefore).toBe('duration_minutes')
+  expect(activity.steps.map((step) => step.name)).toEqual(['duration_minutes', 'intensity'])
+})
+
 it('is left out in browsers', () => {
   delete window.DiacooNative
   expect(quickLog('lantus_daily')).toBeUndefined()

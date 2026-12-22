@@ -2,7 +2,7 @@ import type { Messages } from '../i18n/messages'
 import { interpolate } from '../i18n'
 import type { Alarm, Profile } from '../types'
 import { buildQuickLog } from './quickLog'
-import { buildSchedule, nextOccurrence } from './schedule'
+import { buildSchedule, nextOccurrence, reminderIds } from './schedule'
 
 const FALLBACK_ALARMS_KEY = 'diacoo:fallback-alarms'
 
@@ -58,11 +58,13 @@ export function syncReminders(profile: Profile, m: Messages) {
     body: interpolate(m.reminders.notificationBody, { label: m.reminders[reminder.id] }),
     triggerEpochMs: nextOccurrence(reminder.time),
   }))
+  // Alarms repeat daily, so one that has left the routine has to be stopped.
+  reminderIds.filter((id) => !alarms.some((alarm) => alarm.id === id)).forEach((id) => diacooNative.cancelAlarm(id))
   diacooNative.scheduleAlarms(alarms)
 }
 
 /** Removes every reminder of the signed-out user from this device. */
-export function clearReminders(profile: Profile | undefined) {
-  if (profile) buildSchedule(profile).forEach((reminder) => diacooNative.cancelAlarm(reminder.id))
+export function clearReminders() {
+  reminderIds.forEach((id) => diacooNative.cancelAlarm(id))
   if (typeof window !== 'undefined') window.localStorage.removeItem(FALLBACK_ALARMS_KEY)
 }

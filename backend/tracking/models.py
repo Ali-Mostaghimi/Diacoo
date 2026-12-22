@@ -74,7 +74,8 @@ class Meal(UserTimedEntry):
         validators=[MinValueValidator(1), MaxValueValidator(5)],
         help_text='Carb intensity from 1 to 5.',
     )
-    image = models.ImageField(upload_to='meals/%Y/%m/%d/')
+    # Meals logged from a reminder's notification have no photo; one can be added later.
+    image = models.ImageField(upload_to='meals/%Y/%m/%d/', blank=True)
 
     def __str__(self):
         return f'{self.user.username} {self.meal} meal'

@@ -21,13 +21,14 @@ function greetingKey(hour: number) {
 
 async function loadDashboard() {
   const today = todayIso()
-  const [week, stress, insulin, activity] = await Promise.all([
+  const [week, stress, insulin, activity, meal] = await Promise.all([
     trackingApi.list('glucose', { date_from: daysAgoIso(6) }),
     trackingApi.list('stress', { date_from: today }),
     trackingApi.list('insulin', { date_from: today }),
     trackingApi.list('activity', { date_from: today }),
+    trackingApi.list('meal', { date_from: today }),
   ])
-  return { week, glucose: week.filter((entry) => entry.date === today), stress, insulin, activity }
+  return { week, glucose: week.filter((entry) => entry.date === today), stress, insulin, activity, meal }
 }
 
 export function DashboardPage() {

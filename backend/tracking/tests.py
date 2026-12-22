@@ -135,6 +135,16 @@ class MealPhotoPrivacyTests(APITestCase):
         stored = Meal.objects.get().image.name
         self.assertEqual(self.client.get(f'/media/{stored}').status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_a_meal_from_a_notification_has_no_photo_and_can_get_one_later(self):
+        created = self.client.post(
+            '/api/tracking/meals/', {'date': '2026-01-01', 'time': '12:00', 'meal': 'lunch', 'carbs': 3}, format='json',
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.content)
+        self.assertIsNone(created.json()['image'])
+        edited = self.client.patch(f"/api/tracking/meals/{created.json()['id']}/", {'image': png_upload()}, format='multipart')
+        self.assertEqual(edited.status_code, status.HTTP_200_OK, edited.content)
+        self.assertIsNotNone(edited.json()['image'])
+
     @override_settings(MEDIA_URL_MAX_AGE=-1)
     def test_signed_link_expires(self):
         url = self.create_meal(png_upload()).json()['image']

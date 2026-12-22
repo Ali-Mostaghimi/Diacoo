@@ -4,20 +4,32 @@ import type { GlucoseReading, InsulinDose, StressEntry } from '../types'
 import { buildSchedule, isReminderDone, nextOccurrence } from './schedule'
 
 describe('buildSchedule', () => {
-  it('turns the routine into ten daily reminders sorted by time', () => {
+  it('turns the routine into daily reminders sorted by time', () => {
     const schedule = buildSchedule(makeProfile())
     expect(schedule.map((reminder) => [reminder.id, reminder.time])).toEqual([
       ['glucose_fasting', '07:00'],
+      ['novorapid_breakfast', '08:00'],
+      ['meal_breakfast', '08:30'],
       ['glucose_after_breakfast', '10:00'],
       ['stress_morning', '10:30'],
       ['glucose_before_lunch', '12:45'],
+      ['novorapid_lunch', '13:00'],
+      ['meal_lunch', '13:30'],
       ['glucose_after_lunch', '15:00'],
       ['stress_evening', '18:30'],
+      ['activity_daily', '18:30'],
       ['glucose_before_dinner', '19:45'],
+      ['novorapid_dinner', '20:00'],
+      ['meal_dinner', '20:30'],
       ['glucose_after_dinner', '22:00'],
       ['lantus_daily', '22:00'],
       ['glucose_bedtime', '23:00'],
     ])
+  })
+
+  it('reminds of NovoRapid only for meals with a dose', () => {
+    const schedule = buildSchedule(makeProfile({ novorapid_breakfast_dose: null, novorapid_dinner_dose: '0.0' }))
+    expect(schedule.filter((reminder) => reminder.id.startsWith('novorapid')).map((reminder) => reminder.id)).toEqual(['novorapid_lunch'])
   })
 
   it('links each glucose reminder to the form with its tag', () => {
@@ -37,7 +49,7 @@ describe('buildSchedule', () => {
 describe('isReminderDone', () => {
   const schedule = buildSchedule(makeProfile())
   const byId = (id: string) => schedule.find((reminder) => reminder.id === id)!
-  const none = { glucose: [], stress: [], insulin: [] }
+  const none = { glucose: [], stress: [], insulin: [], meal: [], activity: [] }
 
   it('matches glucose reminders by tag', () => {
     const reading = { tag: 'fasting' } as GlucoseReading
@@ -51,6 +63,25 @@ describe('isReminderDone', () => {
     expect(isReminderDone(byId('stress_evening'), { ...none, stress: [morning] })).toBe(false)
     expect(isReminderDone(byId('lantus_daily'), { ...none, insulin: [{ type: 'novorapid' } as InsulinDose] })).toBe(false)
     expect(isReminderDone(byId('lantus_daily'), { ...none, insulin: [{ type: 'lantus' } as InsulinDose] })).toBe(true)
+  })
+})
+
+describe('isReminderDone for meals', () => {
+  const schedule = buildSchedule(makeProfile())
+  const done = (id: string, today: object) =>
+    isReminderDone(schedule.find((reminder) => reminder.id === id)!, { glucose: [], stress: [], insulin: [], meal: [], activity: [], ...today })
+
+  it('counts a NovoRapid dose for the meal it was taken at', () => {
+    const insulin = [{ type: 'novorapid', time: '13:20:00' }]
+    expect(done('novorapid_lunch', { insulin })).toBe(true)
+    expect(done('novorapid_dinner', { insulin })).toBe(false)
+    expect(done('novorapid_lunch', { insulin: [{ type: 'lantus', time: '13:20:00' }] })).toBe(false)
+  })
+
+  it('matches meals by type and any activity', () => {
+    expect(done('meal_lunch', { meal: [{ meal: 'lunch' }] })).toBe(true)
+    expect(done('meal_dinner', { meal: [{ meal: 'lunch' }] })).toBe(false)
+    expect(done('activity_daily', { activity: [{}] })).toBe(true)
   })
 })
 

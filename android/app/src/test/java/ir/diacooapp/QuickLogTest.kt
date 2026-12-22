@@ -136,6 +136,22 @@ class QuickLogTest {
     }
 
     @Test
+    fun `an activity is saved with the time it started`() {
+        val activity = reminder(
+            "activity", "activities", "{}",
+            """[{"name":"duration_minutes","input":"choice","prompt":"Minutes?","options":[{"value":90,"label":"90"}]}]"""
+        )
+        activity.quickLog!!.put("minutesBefore", "duration_minutes")
+        val before = System.currentTimeMillis()
+        QuickLog.start(activity).answer(context, "90")
+
+        val fields = outbox.entries().single().fields
+        val started = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+            .parse("${fields.getString("date")} ${fields.getString("time")}")!!.time
+        assertEquals(90.0, (before - started) / 60_000.0, 1.1)
+    }
+
+    @Test
     fun `undo is refused once the entry is on its way`() {
         NotificationHelper.showNotification(context, lantus)
         tap(shown.actions[0].actionIntent)

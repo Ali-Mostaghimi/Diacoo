@@ -43,8 +43,8 @@ and get reminded at the right time of day.
 - **Android app** that wraps the web app in a WebView and fires native
   notifications with their own sound for reminders. Meal photos come from the
   camera or the gallery.
-- **Logging from the notification**: glucose, the Lantus dose and mood can be
-  entered inside the reminder itself, without opening the app.
+- **Logging from the notification**: glucose, insulin doses, meals,
+  activity and mood can be entered inside the reminder itself, without opening the app.
 - **Nothing lost on a weak connection**: the Android app first saves a new
   entry in a local database, then WorkManager sends it and keeps trying, also
   after the app is closed. The app shows what has not been sent yet.

@@ -1,8 +1,10 @@
 package ir.diacooapp
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -16,6 +18,7 @@ import java.util.concurrent.TimeUnit
 /** Sends waiting entries in the background, also after the app is closed or the phone restarts. */
 class UploadWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
+        if (!waitForNetwork()) return Result.retry()
         val outbox = Outbox.get(applicationContext)
         val finished = OutboxUploader(outbox, Constants.WEB_APP_URL).uploadAll()
         if (!MainActivity.isVisible) {
@@ -25,7 +28,25 @@ class UploadWorker(context: Context, params: WorkerParameters) : Worker(context,
         return if (finished) Result.success() else Result.retry()
     }
 
+    /**
+     * Since Android 15 an app in the background has no network until the system starts its job.
+     * WorkManager can start the work a little earlier, inside the app's own process, so wait
+     * for the job to open the network instead of failing and losing a minute or more.
+     */
+    private fun waitForNetwork(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return true
+        val connectivity = applicationContext.getSystemService(ConnectivityManager::class.java)
+        repeat(NETWORK_WAIT_SECONDS) {
+            // Null while the network is closed to this app, even when the phone is online.
+            if (connectivity.activeNetwork != null) return true
+            if (isStopped) return false
+            Thread.sleep(1_000)
+        }
+        return false
+    }
+
     companion object {
+        private const val NETWORK_WAIT_SECONDS = 180
         const val WORK_NAME = "diacoo-outbox"
 
         fun startIfNeeded(context: Context) {

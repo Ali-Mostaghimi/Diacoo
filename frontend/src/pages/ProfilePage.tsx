@@ -27,7 +27,7 @@ export function ProfilePage() {
   function signOut() {
     const { refreshToken } = useAppStore.getState()
     if (refreshToken) void accountApi.logout(refreshToken)
-    clearReminders(profile)
+    clearReminders()
     closeOutbox()
     logout()
     navigate('/auth', { replace: true })

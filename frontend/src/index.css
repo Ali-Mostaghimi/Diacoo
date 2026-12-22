@@ -526,6 +526,8 @@
 .schedule-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
 .schedule-dot.stress { background: var(--rose); }
 .schedule-dot.insulin { background: var(--blue); }
+.schedule-dot.meal { background: var(--orange); }
+.schedule-dot.activity { background: var(--violet); }
 
 /* Motion */
 .fade-up { animation: fadeUp 380ms ease both; }

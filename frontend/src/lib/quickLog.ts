@@ -19,6 +19,8 @@ export type QuickLog = {
   path: string
   language: string
   fields: Record<string, unknown>
+  /** The answer, in minutes, that the entry started before it was logged. */
+  minutesBefore?: string
   steps: Step[]
   texts: { saved: string; sending: string; undo: string; tooLate: string; failed: string }
 }
@@ -78,10 +80,47 @@ export function buildQuickLog(reminder: Reminder, profile: Profile, m: Messages)
     }
   }
 
-  const dose = Number(profile.lantus_dose)
+  if (reminder.type === 'meal') {
+    return {
+      ...base,
+      fields: { meal: reminder.meal },
+      steps: [{
+        name: 'carbs',
+        input: 'choice',
+        prompt: interpolate(m.quickLog.carbsPrompt, { meal: m.meal.types[reminder.meal!] }),
+        format: m.history.carbs,
+        options: m.meal.carbLevels.map((label, index) => ({ value: index + 1, label })),
+      }],
+    }
+  }
+
+  if (reminder.type === 'activity') {
+    return {
+      ...base,
+      fields: {},
+      minutesBefore: 'duration_minutes',
+      steps: [
+        {
+          name: 'duration_minutes',
+          input: 'choice',
+          prompt: m.quickLog.durationPrompt,
+          format: `{value} ${m.common.minutes}`,
+          options: [15, 30, 45, 60, 90].map((value) => ({ value, label: num(value) })),
+        },
+        {
+          name: 'intensity',
+          input: 'choice',
+          prompt: m.activity.intensity,
+          options: (['low', 'medium', 'high'] as const).map((value) => ({ value, label: m.activity.levels[value] })),
+        },
+      ],
+    }
+  }
+
+  const dose = Number(reminder.meal ? profile[`novorapid_${reminder.meal}_dose`] : profile.lantus_dose)
   return {
     ...base,
-    fields: { type: 'lantus' },
+    fields: { type: reminder.meal ? 'novorapid' : 'lantus' },
     steps: [{
       ...number('amount', 0.5, 100, 1, m.common.unit),
       prompt: m.quickLog.dosePrompt,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChoiceGroup, FormError, LoadingCard, SubmitButton, TimeInput } from '../components/FormParts'
 import { Icon } from '../components/Icon'
 import { LogPageHeader } from '../components/LogPageHeader'
@@ -26,8 +27,9 @@ const MAX_PHOTO_MB = 10
 export function LogMealPage() {
   const { m, num, t } = useI18n()
   const showToast = useAppStore((state) => state.showToast)
+  const [params] = useSearchParams()
   const [time, setTime] = useState(nowTime)
-  const [meal, setMeal] = useState<Meal['meal']>(() => suggestMeal(nowTime()))
+  const [meal, setMeal] = useState<Meal['meal']>(() => mealTypes.find((type) => type === params.get('meal')) ?? suggestMeal(nowTime()))
   const [carbs, setCarbs] = useState(3)
   const [image, setImage] = useState<File | null>(null)
   const [existingImage, setExistingImage] = useState<string | null>(null)

@@ -58,7 +58,7 @@ export type Alarm = {
   repeatDaily?: boolean
   quickLog?: QuickLog
   id: string
-  type: 'glucose' | 'stress' | 'insulin'
+  type: EntryKind
   title?: string
   body?: string
   tag?: string
