@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- New versions come from GitHub, not from a store. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="true"
@@ -38,7 +40,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Lets the camera app write the meal photo into this app's cache. -->
+        <!-- Lets the camera app write the meal photo into this app's cache, and Android read a downloaded update. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

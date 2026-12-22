@@ -72,7 +72,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WEB_APP_URL: ${{ vars.ANDROID_WEB_APP_URL || 'https://diacooapp.ir/' }}
         run: |
-          gh release create "android-v$VERSION_NAME" Diacoo.apk \
+          # Installed apps read this file to find and check the update.
+          jq -n --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" \
+            --arg apkUrl "https://github.com/$GITHUB_REPOSITORY/releases/download/android-v$VERSION_NAME/Diacoo.apk" \
+            --arg sha256 "$(sha256sum Diacoo.apk | cut -d' ' -f1)" '$ARGS.named' > latest.json
+          cat latest.json
+          gh release create "android-v$VERSION_NAME" Diacoo.apk latest.json \
             --target "$GITHUB_SHA" \
             --title "Diacoo for Android $VERSION_NAME" \
             --latest \

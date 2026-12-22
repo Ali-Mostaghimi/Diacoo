@@ -68,7 +68,12 @@ and get reminded at the right time of day.
 Download **[Diacoo.apk](https://github.com/Ali-Mostaghimi/Diacoo/releases/latest/download/Diacoo.apk)**
 from the [latest release](https://github.com/Ali-Mostaghimi/Diacoo/releases/latest)
 on your phone and open it. Android asks once to allow installing apps from
-your browser or file manager. Later versions install over the old one.
+your browser or file manager.
+
+From then on the app updates itself (Android 7 and later): it looks for a new
+release a few times a day, downloads it in the background and shows a
+notification, or a dialog when the app is open. All that is left is to confirm
+Android's installation prompt.
 
 ## Tech stack
 
@@ -130,7 +135,9 @@ To change the reminder sound, for example to a recorded voice, replace
 
 Every push to `main` that changes `android/` builds a signed release APK and
 publishes it as a [GitHub release](https://github.com/Ali-Mostaghimi/Diacoo/releases)
-(workflow `android-release.yml`, also runnable by hand). It needs these
+(workflow `android-release.yml`, also runnable by hand). Every release reaches
+all installed apps through its `latest.json`, so push only what users should
+get. It needs these
 repository settings:
 
 | Name | Kind | Value |

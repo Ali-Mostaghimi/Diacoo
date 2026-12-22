@@ -6,6 +6,10 @@ plugins {
 val appVersionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 1
 val appVersionName = providers.gradleProperty("versionName").orNull ?: "1.0"
 val releaseWebAppUrl = providers.gradleProperty("webAppUrl").orNull ?: "https://diacooapp.ir/"
+// Describes the newest release; written by .github/workflows/android-release.yml.
+val releaseUpdateUrl = "https://github.com/Ali-Mostaghimi/Diacoo/releases/latest/download/latest.json"
+// Debug builds have another signing key, so they only update when testing that.
+val debugUpdateUrl = providers.gradleProperty("updateUrl").orNull ?: ""
 
 // Release signing comes from the environment, never from the repository.
 val releaseKeystore = System.getenv("DIACOO_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
@@ -41,10 +45,12 @@ android {
         debug {
             // The web app from docker compose, as the emulator sees the host.
             buildConfigField("String", "WEB_APP_URL", "\"http://10.0.2.2:8686/\"")
+            buildConfigField("String", "UPDATE_URL", "\"$debugUpdateUrl\"")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
             buildConfigField("String", "WEB_APP_URL", "\"$releaseWebAppUrl\"")
+            buildConfigField("String", "UPDATE_URL", "\"$releaseUpdateUrl\"")
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = false

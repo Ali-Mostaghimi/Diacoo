@@ -32,6 +32,7 @@ import org.robolectric.annotation.Config
 class MainActivityTest {
     @Before
     fun setUpWorkManager() {
+        resetFileProvider()
         WorkManagerTestInitHelper.initializeTestWorkManager(ApplicationProvider.getApplicationContext())
     }
 

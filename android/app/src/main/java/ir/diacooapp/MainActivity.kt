@@ -3,6 +3,7 @@ package ir.diacooapp
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.pm.ApplicationInfo
@@ -14,6 +15,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -25,9 +28,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
+import java.lang.ref.WeakReference
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
+    private var updateDialog: AlertDialog? = null
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -62,6 +67,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         NotificationHelper.ensureChannels(this)
+        AppUpdate.cleanUp(this)
 
         webView = createWebView()
         setContentView(
@@ -85,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         isVisible = true
+        current = WeakReference(this)
         NotificationHelper.cancel(this, NotificationHelper.UPLOAD_PROBLEM_ID)
     }
 
@@ -96,8 +103,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         NativeEventBridge.attach(webView)
+        val opensPage = intent?.hasExtra(Constants.EXTRA_ROUTE) == true
         handleIncomingRoute(intent)
         UploadWorker.startIfNeeded(this)
+        UpdateWorker.schedule(this)
+        if (!handleInstallRequest(intent) && !opensPage) offerUpdate()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,6 +117,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        updateDialog?.dismiss()
         NativeEventBridge.detach(webView)
         webView.removeJavascriptInterface(Constants.BRIDGE_NAME)
         webView.destroy()
@@ -214,6 +225,47 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The user tapped the notification about a downloaded update. */
+    private fun handleInstallRequest(intent: Intent?): Boolean {
+        if (intent?.hasExtra(Constants.EXTRA_INSTALL_UPDATE) != true) return false
+        intent.removeExtra(Constants.EXTRA_INSTALL_UPDATE)
+        installUpdate()
+        return true
+    }
+
+    private fun installUpdate() {
+        // Someone who cancels Android's prompt is not asked again right away.
+        val install = AppUpdate.installIntent(this) ?: return
+        AppUpdate.snooze(this)
+        try {
+            startActivity(install)
+        } catch (error: ActivityNotFoundException) {
+            Log.w("Diacoo", "This phone cannot install the update", error)
+        }
+    }
+
+    /** Asks to install a downloaded update, but never over a form that is being filled in. */
+    private fun offerUpdate() {
+        if (updateDialog?.isShowing == true || isFinishing || !AppUpdate.shouldOffer(this)) return
+        if (webView.url.orEmpty().let { "#/log/" in it || "#/onboarding" in it }) return
+        NotificationHelper.cancel(this, NotificationHelper.UPDATE_ID)
+        val persian = AppUpdate.isPersian(this)
+        updateDialog = AlertDialog.Builder(this)
+            .setTitle(if (persian) "نسخه‌ی جدید دیاکو آماده است" else "A new version of Diacoo is ready")
+            .setMessage(
+                if (persian) "دانلود شده و نصبش چند ثانیه طول می‌کشد. اطلاعاتت سر جایش می‌ماند."
+                else "It is downloaded and installs in a few seconds. Your data stays as it is."
+            )
+            .setPositiveButton(if (persian) "نصب" else "Install") { _, _ -> installUpdate() }
+            .setNegativeButton(if (persian) "بعداً" else "Later") { _, _ -> AppUpdate.snooze(this) }
+            .setOnCancelListener { AppUpdate.snooze(this) }
+            .create()
+            .apply {
+                window?.decorView?.layoutDirection = if (persian) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                show()
+            }
+    }
+
     private fun maybeRequestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val isGranted = ContextCompat.checkSelfPermission(
@@ -232,6 +284,15 @@ class MainActivity : ComponentActivity() {
         @Volatile
         var isVisible = false
             private set
+
+        private var current = WeakReference<MainActivity>(null)
+
+        /** Asks about a downloaded update in the open app. False when the app is not open. */
+        fun offerUpdateIfVisible(): Boolean {
+            val activity = current.get()?.takeIf { isVisible } ?: return false
+            activity.runOnUiThread { if (isVisible) activity.offerUpdate() }
+            return true
+        }
     }
 }
 

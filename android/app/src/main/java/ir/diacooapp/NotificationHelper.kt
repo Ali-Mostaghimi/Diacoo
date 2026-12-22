@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 
 object NotificationHelper {
     const val UPLOAD_PROBLEM_ID = "upload_problem"
+    const val UPDATE_ID = "app_update"
+    private const val UPDATE_CHANNEL = "updates"
 
     // Android fixes a channel's sound when it is created, so changing the sound
     // needs new channel ids. Bump the suffix whenever these settings change.
@@ -52,7 +54,9 @@ object NotificationHelper {
                 enableVibration(true)
             }
         }
-        manager.createNotificationChannels(channels)
+        // Not a reminder, so it keeps the phone's own notification sound.
+        val updates = NotificationChannel(UPDATE_CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
+        manager.createNotificationChannels(channels + updates)
     }
 
     fun showNotification(context: Context, payload: AlarmPayload) {
@@ -83,6 +87,32 @@ object NotificationHelper {
             body = if (persian) "برای ارسال، دیاکو را باز کن." else "Open Diacoo to send them."
         )
         showNotification(context, payload)
+    }
+
+    /** The update is already downloaded; tapping opens the installation. */
+    fun showUpdate(context: Context, persian: Boolean) {
+        ensureChannels(context)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(Constants.EXTRA_INSTALL_UPDATE, true)
+        }
+        val install = PendingIntent.getActivity(
+            context,
+            UPDATE_ID.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, UPDATE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.diacoo_green))
+            .setContentTitle(if (persian) "نسخه‌ی جدید دیاکو آماده است" else "A new version of Diacoo is ready")
+            .setContentText(if (persian) "برای نصب، اینجا بزن." else "Tap to install it.")
+            .setGroup(UPDATE_ID)
+            .setAutoCancel(true)
+            .setContentIntent(install)
+            .addAction(0, if (persian) "نصب" else "Install", install)
+            .build()
+        NotificationManagerCompat.from(context).notify(UPDATE_ID.hashCode(), notification)
     }
 
     private fun reminder(context: Context, payload: AlarmPayload): NotificationCompat.Builder {

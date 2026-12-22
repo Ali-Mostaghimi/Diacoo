@@ -80,10 +80,10 @@ class ReceiversTest {
     }
 
     @Test
-    fun `creates a notification channel for every reminder type`() {
+    fun `creates a notification channel for every reminder type and for updates`() {
         NotificationHelper.ensureChannels(context)
         assertEquals(
-            setOf("glucose_v2", "insulin_v2", "meal_v2", "stress_v2", "activity_v2", "general_v2"),
+            setOf("glucose_v2", "insulin_v2", "meal_v2", "stress_v2", "activity_v2", "general_v2", "updates"),
             notifications.notificationChannels.map { it.id }.toSet()
         )
     }

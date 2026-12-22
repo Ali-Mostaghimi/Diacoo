@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Diacoo" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Diacoo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/diacoo_green</item>
+    </style>
 
     <style name="NotificationChoice">
         <item name="android:layout_width">0dp</item>
