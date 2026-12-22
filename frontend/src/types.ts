@@ -1,3 +1,4 @@
+import type { QuickLog } from './lib/quickLog'
 import type { Language } from './store/useAppStore'
 
 export type Profile = {
@@ -53,6 +54,9 @@ export type EntryByKind = {
 export type EntryKind = keyof EntryByKind
 
 export type Alarm = {
+  route?: string
+  repeatDaily?: boolean
+  quickLog?: QuickLog
   id: string
   type: 'glucose' | 'stress' | 'insulin'
   title?: string

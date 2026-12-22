@@ -13,6 +13,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 object NotificationHelper {
+    const val UPLOAD_PROBLEM_ID = "upload_problem"
+
     // Android fixes a channel's sound when it is created, so changing the sound
     // needs new channel ids. Bump the suffix whenever these settings change.
     private const val CHANNEL_SUFFIX = "_v2"
@@ -54,6 +56,36 @@ object NotificationHelper {
     }
 
     fun showNotification(context: Context, payload: AlarmPayload) {
+        val builder = reminder(context, payload)
+        if (payload.quickLog != null) QuickLog.start(payload).addQuestion(context, builder)
+        NotificationManagerCompat.from(context).notify(payload.id.hashCode(), builder.build())
+    }
+
+    /** Updates a reminder that is being answered, without sounding again. */
+    fun showQuickLog(context: Context, quickLog: QuickLog, content: (NotificationCompat.Builder) -> Unit) {
+        val builder = reminder(context, quickLog.payload).setOnlyAlertOnce(true).setSilent(true)
+        content(builder)
+        NotificationManagerCompat.from(context).notify(quickLog.payload.id.hashCode(), builder.build())
+    }
+
+    fun cancel(context: Context, alarmId: String) {
+        NotificationManagerCompat.from(context).cancel(alarmId.hashCode())
+    }
+
+    /** Someone who only answers reminders would not see the app's own list of unsent entries. */
+    fun showUploadProblem(context: Context, language: String) {
+        val persian = language == "fa"
+        val payload = AlarmPayload(
+            id = UPLOAD_PROBLEM_ID,
+            triggerEpochMs = 0,
+            type = "general",
+            title = if (persian) "بعضی ثبت‌ها هنوز ارسال نشده" else "Some entries are not sent yet",
+            body = if (persian) "برای ارسال، دیاکو را باز کن." else "Open Diacoo to send them."
+        )
+        showNotification(context, payload)
+    }
+
+    private fun reminder(context: Context, payload: AlarmPayload): NotificationCompat.Builder {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(Constants.EXTRA_ROUTE, payload.resolvedRoute())
@@ -66,7 +98,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, channelId(payload.type))
+        return NotificationCompat.Builder(context, channelId(payload.type))
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.diacoo_green))
             .setContentTitle(payload.title)
@@ -75,10 +107,9 @@ object NotificationHelper {
             // Before Android 8; later versions use the channel's sound.
             .setSound(reminderSound(context))
             .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_LIGHTS)
+            // Keeps reminders apart, with their buttons in view. Android 16 may still group them.
+            .setGroup(payload.id)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
-
-        NotificationManagerCompat.from(context).notify(payload.id.hashCode(), notification)
     }
 }

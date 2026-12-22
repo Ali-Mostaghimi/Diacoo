@@ -49,6 +49,7 @@ class Outbox private constructor(private val context: Context) :
                 photo TEXT,
                 photo_type TEXT NOT NULL,
                 language TEXT NOT NULL,
+                attempted INTEGER NOT NULL DEFAULT 0,
                 rejected INTEGER NOT NULL DEFAULT 0,
                 error TEXT
             )
@@ -95,6 +96,16 @@ class Outbox private constructor(private val context: Context) :
 
     /** Entries the worker can send now: not rejected, and their user is signed in. */
     fun sendable(): List<OutboxEntry> = entries().filter { !it.rejected && token(it.userId) != null }
+
+    /** Marks the entry as on its way. False when it was withdrawn a moment earlier. */
+    fun claim(entry: OutboxEntry): Boolean {
+        val values = ContentValues().apply { put("attempted", 1) }
+        return writableDatabase.update("entries", values, "client_id = ?", arrayOf(entry.clientId)) == 1
+    }
+
+    /** Deletes an entry that no upload has started for yet. False when it is too late. */
+    fun withdraw(clientId: String): Boolean =
+        writableDatabase.delete("entries", "client_id = ? AND attempted = 0", arrayOf(clientId)) == 1
 
     fun remove(entry: OutboxEntry) {
         writableDatabase.delete("entries", "client_id = ?", arrayOf(entry.clientId))

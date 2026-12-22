@@ -18,6 +18,8 @@ class DiacooJavascriptBridge(
     fun cancelAlarm(alarmId: String) {
         AlarmStorage.remove(activity, alarmId)
         AlarmScheduler.cancel(activity, alarmId)
+        // On sign-out a reminder still on screen must not log for the old account.
+        NotificationHelper.cancel(activity, alarmId)
     }
 
     @JavascriptInterface

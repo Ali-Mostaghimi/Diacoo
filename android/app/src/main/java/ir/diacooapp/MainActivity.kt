@@ -82,6 +82,17 @@ class MainActivity : ComponentActivity() {
         maybeRequestNotificationPermission()
     }
 
+    override fun onStart() {
+        super.onStart()
+        isVisible = true
+        NotificationHelper.cancel(this, NotificationHelper.UPLOAD_PROBLEM_ID)
+    }
+
+    override fun onStop() {
+        isVisible = false
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         NativeEventBridge.attach(webView)
@@ -214,6 +225,13 @@ class MainActivity : ComponentActivity() {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+    }
+
+    companion object {
+        /** Whether the user is looking at the app, which then shows unsent entries itself. */
+        @Volatile
+        var isVisible = false
+            private set
     }
 }
 

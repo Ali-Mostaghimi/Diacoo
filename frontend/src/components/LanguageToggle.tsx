@@ -1,4 +1,5 @@
-import { useI18n } from '../i18n'
+import { messages, useI18n } from '../i18n'
+import { syncReminders } from '../lib/diacooNative'
 import { accountApi } from '../lib/trackingApi'
 import { useAppStore, type Language } from '../store/useAppStore'
 import { Icon } from './Icon'
@@ -12,7 +13,9 @@ export function useChangeLanguage() {
     setLanguage(language)
     const { user, setUser } = useAppStore.getState()
     if (!user) return
-    setUser({ ...user, profile: { ...user.profile, language } })
+    const profile = { ...user.profile, language }
+    setUser({ ...user, profile })
+    syncReminders(profile, messages[language])
     try {
       await accountApi.updateProfile({ language })
     } catch {

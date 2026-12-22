@@ -1,6 +1,7 @@
 import type { Messages } from '../i18n/messages'
 import { interpolate } from '../i18n'
 import type { Alarm, Profile } from '../types'
+import { buildQuickLog } from './quickLog'
 import { buildSchedule, nextOccurrence } from './schedule'
 
 const FALLBACK_ALARMS_KEY = 'diacoo:fallback-alarms'
@@ -41,8 +42,8 @@ export const diacooNative = {
 }
 
 /**
- * Schedules the next occurrence of every daily reminder. Native alarms fire
- * once, so this runs each time the app opens to keep them rolling forward.
+ * Schedules every daily reminder. The Android app repeats them by itself; this
+ * runs each time the app opens so they follow changes to the routine.
  */
 export function syncReminders(profile: Profile, m: Messages) {
   if (!profile.onboarding_completed) return
@@ -50,6 +51,9 @@ export function syncReminders(profile: Profile, m: Messages) {
     id: reminder.id,
     type: reminder.type,
     tag: reminder.glucoseTag,
+    route: `#${reminder.route}`,
+    repeatDaily: true,
+    quickLog: buildQuickLog(reminder, profile, m),
     title: m.app.name,
     body: interpolate(m.reminders.notificationBody, { label: m.reminders[reminder.id] }),
     triggerEpochMs: nextOccurrence(reminder.time),

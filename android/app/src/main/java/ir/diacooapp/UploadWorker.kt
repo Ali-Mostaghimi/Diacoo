@@ -16,7 +16,12 @@ import java.util.concurrent.TimeUnit
 /** Sends waiting entries in the background, also after the app is closed or the phone restarts. */
 class UploadWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        val finished = OutboxUploader(Outbox.get(applicationContext), Constants.WEB_APP_URL).uploadAll()
+        val outbox = Outbox.get(applicationContext)
+        val finished = OutboxUploader(outbox, Constants.WEB_APP_URL).uploadAll()
+        if (!MainActivity.isVisible) {
+            outbox.entries().find { it.rejected || outbox.token(it.userId) == null }
+                ?.let { NotificationHelper.showUploadProblem(applicationContext, it.language) }
+        }
         return if (finished) Result.success() else Result.retry()
     }
 
@@ -28,7 +33,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : Worker(context,
         }
 
         /** Tries now, or as soon as there is a network, and then again until everything is sent. */
-        fun start(context: Context) {
+        fun start(context: Context, delaySeconds: Long = 0) {
             // Any network with internet access, VPNs included. NetworkType.CONNECTED alone also
             // waits for Android's own check against Google, which fails where Google is filtered.
             val network = NetworkRequest.Builder()
@@ -39,6 +44,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : Worker(context,
                 .setConstraints(
                     Constraints.Builder().setRequiredNetworkRequest(network, NetworkType.CONNECTED).build()
                 )
+                .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MINUTES)
                 .build()
             // Replacing skips the wait before the next retry. An upload that is already

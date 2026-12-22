@@ -37,6 +37,13 @@ function nativeOutbox() {
 
 const currentUserId = () => useAppStore.getState().user?.id
 
+/** Who and where the Android app sends an entry of this kind. Undefined without an outbox. */
+export function outboxTarget(kind: EntryKind) {
+  const userId = currentUserId()
+  if (!nativeOutbox() || !userId) return undefined
+  return { userId, path: `${apiClient.defaults.baseURL}${endpoints[kind]}` }
+}
+
 export function newClientId() {
   // crypto.randomUUID only exists on HTTPS pages.
   const bytes = crypto.getRandomValues(new Uint8Array(16))
@@ -82,16 +89,15 @@ function toBase64(file: File) {
 /** Stores a new entry on the phone. False when there is no outbox, or it could not store it. */
 export async function saveToOutbox(kind: EntryKind, clientId: string, data: Record<string, unknown>) {
   const native = nativeOutbox()
-  const userId = currentUserId()
-  if (!native || !userId) return false
+  const target = outboxTarget(kind)
+  if (!native || !target) return false
   try {
     const fields = Object.fromEntries(Object.entries(data).filter(([, value]) => !(value instanceof File)))
     const photo = Object.values(data).find((value) => value instanceof File)
     const result = native.enqueueEntry(JSON.stringify({
       clientId,
-      userId,
+      ...target,
       kind,
-      path: `${apiClient.defaults.baseURL}${endpoints[kind]}`,
       fields,
       photo: photo ? await toBase64(photo) : null,
       photoType: photo?.type || null,

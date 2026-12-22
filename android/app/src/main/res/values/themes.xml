@@ -2,4 +2,17 @@
 <resources>
 
     <style name="Theme.Diacoo" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="NotificationChoice">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">2dp</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:background">@drawable/notification_choice</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textAppearance">@style/TextAppearance.Compat.Notification.Title</item>
+        <item name="android:textSize">13sp</item>
+    </style>
 </resources>

@@ -1,5 +1,6 @@
 package ir.diacooapp
 
+import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -11,8 +12,19 @@ data class AlarmPayload(
     val body: String,
     val tag: String? = null,
     val route: String? = null,
-    val overrideScope: String? = null
+    val overrideScope: String? = null,
+    /** Fires again every day, whether or not the app is opened in between. */
+    val repeatDaily: Boolean = false,
+    /** Questions that can be answered inside the notification. See [QuickLog]. */
+    val quickLog: JSONObject? = null
 ) {
+    /** The same reminder at its next time of day after [now]. */
+    fun nextDay(now: Long = System.currentTimeMillis()): AlarmPayload {
+        val next = Calendar.getInstance().apply { timeInMillis = triggerEpochMs }
+        while (next.timeInMillis <= now) next.add(Calendar.DAY_OF_YEAR, 1)
+        return copy(triggerEpochMs = next.timeInMillis)
+    }
+
     fun resolvedRoute(): String {
         if (!route.isNullOrBlank()) {
             return route
@@ -41,6 +53,8 @@ data class AlarmPayload(
             .put("tag", tag)
             .put("route", route)
             .put("overrideScope", overrideScope)
+            .put("repeatDaily", repeatDaily)
+            .put("quickLog", quickLog)
     }
 
     companion object {
@@ -64,7 +78,9 @@ data class AlarmPayload(
                 body = jsonObject.optText("body") ?: "",
                 tag = jsonObject.optText("tag"),
                 route = jsonObject.optText("route"),
-                overrideScope = jsonObject.optText("overrideScope")
+                overrideScope = jsonObject.optText("overrideScope"),
+                repeatDaily = jsonObject.optBoolean("repeatDaily"),
+                quickLog = jsonObject.optJSONObject("quickLog")
             )
         }
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A question with up to five answers, shown inside a reminder. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/prompt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/choice_1"
+            style="@style/NotificationChoice" />
+
+        <TextView
+            android:id="@+id/choice_2"
+            style="@style/NotificationChoice" />
+
+        <TextView
+            android:id="@+id/choice_3"
+            style="@style/NotificationChoice" />
+
+        <TextView
+            android:id="@+id/choice_4"
+            style="@style/NotificationChoice" />
+
+        <TextView
+            android:id="@+id/choice_5"
+            style="@style/NotificationChoice" />
+    </LinearLayout>
+</LinearLayout>

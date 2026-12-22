@@ -18,6 +18,7 @@ class OutboxUploader(private val outbox: Outbox, baseUrl: String) {
         for (entry in outbox.sendable()) {
             // The token may have been dropped by the entry before this one.
             val token = outbox.token(entry.userId) ?: continue
+            if (!outbox.claim(entry)) continue
             val (status, body) = try {
                 send(entry, token)
             } catch (_: IOException) {

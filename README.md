@@ -43,6 +43,8 @@ and get reminded at the right time of day.
 - **Android app** that wraps the web app in a WebView and fires native
   notifications with their own sound for reminders. Meal photos come from the
   camera or the gallery.
+- **Logging from the notification**: glucose, the Lantus dose and mood can be
+  entered inside the reminder itself, without opening the app.
 - **Nothing lost on a weak connection**: the Android app first saves a new
   entry in a local database, then WorkManager sends it and keeps trying, also
   after the app is closed. The app shows what has not been sent yet.
@@ -151,7 +153,7 @@ to Liara waits until they pass.
 | Backend | API, per-user data isolation, sign-in security, private photos (Django tests on PostgreSQL) | `cd backend && python manage.py test` |
 | Frontend | Glucose ranges, dates, reminder plan, translations, API client, store, time picker, sign-in, session guard (Vitest) | `cd frontend && npm test` |
 | End to end | Sign-up and onboarding, logging and editing, meal photos, privacy between users, language, sign-out (Playwright on the Docker image) | `docker compose up -d`, then `cd frontend && npm run test:e2e` |
-| Android | Reminder parsing, storage, alarm scheduling, notifications, reboot, JavaScript bridge, camera and photo picker, unsent entries (Robolectric) | `cd android && ./gradlew testDebugUnitTest` |
+| Android | Reminder parsing, storage, alarm scheduling, notifications, reboot, JavaScript bridge, camera and photo picker, logging from reminders, unsent entries (Robolectric) | `cd android && ./gradlew testDebugUnitTest` |
 
 The end-to-end tests expect the app on `http://localhost:8686` (set
 `APP_PORT=8686` and raise `THROTTLE_LOGIN`/`THROTTLE_REGISTER`, as CI does,
@@ -178,7 +180,7 @@ database and the host names.
 | `MEDIA_ROOT` | `backend/media` | Where meal photos are stored |
 | `MAX_UPLOAD_MB` | `10` | Largest accepted photo |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | `30`, `30` | Token lifetimes |
-| `JWT_UPLOAD_DAYS` | `30` | Lifetime of the Android app's upload token, which can only add entries |
+| `JWT_UPLOAD_DAYS` | `180` | Lifetime of the Android app's upload token, which can only add entries |
 | `THROTTLE_LOGIN`, `THROTTLE_REGISTER` | `10/min`, `10/hour` | Per-IP limits on sign-in and sign-up |
 | `CORS_ALLOWED_ORIGINS` | | Only if the web app is served from another origin |
 | `DOCKER_REGISTRY` | `docker.io` | Registry for base images |

@@ -11,7 +11,13 @@ class AlarmReceiver : BroadcastReceiver() {
 
         NotificationHelper.ensureChannels(context)
         NotificationHelper.showNotification(context, payload)
-        AlarmStorage.remove(context, payload.id)
+        if (payload.repeatDaily) {
+            val next = payload.nextDay()
+            AlarmStorage.save(context, next)
+            AlarmScheduler.schedule(context, next)
+        } else {
+            AlarmStorage.remove(context, payload.id)
+        }
         NativeEventBridge.dispatch("alarmFired", payload.toJson().toString())
     }
 }

@@ -207,8 +207,8 @@ REST_FRAMEWORK = {
 }
 
 # For the Android app's background uploads (see users.tokens). Renewed whenever
-# the app is opened.
-UPLOAD_TOKEN_LIFETIME = timedelta(days=int(os.getenv('JWT_UPLOAD_DAYS', '30')))
+# the app is opened. Long, because reminders can be answered without opening it.
+UPLOAD_TOKEN_LIFETIME = timedelta(days=int(os.getenv('JWT_UPLOAD_DAYS', '180')))
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_MINUTES', '30'))),
