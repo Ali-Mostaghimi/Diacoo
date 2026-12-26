@@ -45,7 +45,7 @@ it('offers the NovoRapid dose of that meal', () => {
 
 it('asks for the carbs of a meal, and for the length and intensity of an activity', () => {
   expect(quickLog('meal_dinner')).toMatchObject({
-    path: '/api/tracking/meals/', fields: { meal: 'dinner' }, steps: [{ name: 'carbs', options: { length: 5 } }],
+    path: '/api/tracking/meals/', fields: { meal: 'dinner' }, dueAfterMinutes: 5, steps: [{ name: 'carbs', options: { length: 5 } }],
   })
   const activity = quickLog('activity_daily')!
   expect(activity.path).toBe('/api/tracking/activities/')

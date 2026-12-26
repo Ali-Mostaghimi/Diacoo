@@ -1,13 +1,11 @@
 import { messages, type Messages } from '../i18n/messages'
-import type { Activity, Alarm, GlucoseReading, GlucoseTag, InsulinDose, Meal, Profile, StressEntry } from '../types'
+import type { Activity, Alarm, GlucoseReading, GlucoseTag, InsulinDose, MainMeal, Meal, Profile, StressEntry } from '../types'
 import { shiftTime, shortTime, toMinutes } from './dates'
 
 export type ReminderId = Exclude<keyof Messages['reminders'], 'notificationBody'>
 
 /** Every reminder there can be, also those the user's routine leaves out. */
 export const reminderIds = Object.keys(messages.fa.reminders).filter((key) => key !== 'notificationBody') as ReminderId[]
-
-export type MainMeal = 'breakfast' | 'lunch' | 'dinner'
 
 export type Reminder = {
   id: ReminderId
@@ -19,12 +17,29 @@ export type Reminder = {
   meal?: MainMeal
 }
 
-/** Builds the daily reminder plan from a user's routine, sorted by time. */
+/** How long before the usual meal time the reminder to log it comes. */
+export const MEAL_LEAD_MINUTES = 5
+
+/** NovoRapid is injected after eating, so its reminder comes this long after the usual meal time. */
+const NOVORAPID_DELAY_MINUTES = 15
+
+const defaultMealTimes: Record<MainMeal, string> = { breakfast: '08:00', lunch: '13:00', dinner: '20:00' }
+
+function routineMealTime(profile: Profile, meal: MainMeal) {
+  return shortTime(profile[`${meal}_time`], defaultMealTimes[meal])
+}
+
+/** When the user really eats, learned from logged meals; until there are enough, the time in the routine. */
+export function usualMealTime(profile: Profile, meal: MainMeal) {
+  return profile.usual_meal_times?.[meal] ?? routineMealTime(profile, meal)
+}
+
+/** Builds the daily reminder plan from a user's routine and usual meal times, sorted by time. */
 export function buildSchedule(profile: Profile): Reminder[] {
   const wake = shortTime(profile.wake_time, '07:00')
-  const breakfast = shortTime(profile.breakfast_time, '08:00')
-  const lunch = shortTime(profile.lunch_time, '13:00')
-  const dinner = shortTime(profile.dinner_time, '20:00')
+  const breakfast = usualMealTime(profile, 'breakfast')
+  const lunch = usualMealTime(profile, 'lunch')
+  const dinner = usualMealTime(profile, 'dinner')
   const glucose = (id: ReminderId, time: string, glucoseTag: GlucoseTag): Reminder =>
     ({ id, type: 'glucose', time, glucoseTag, route: `/log/glucose?tag=${glucoseTag}` })
   const mealTimes = Object.entries({ breakfast, lunch, dinner }) as Array<[MainMeal, string]>
@@ -42,10 +57,10 @@ export function buildSchedule(profile: Profile): Reminder[] {
     { id: 'lantus_daily' as const, type: 'insulin' as const, time: shortTime(profile.lantus_time, '22:00'), route: '/log/insulin?type=lantus' },
     // NovoRapid is only for the meals the user has set a dose for.
     ...mealTimes.filter(([meal]) => Number(profile[`novorapid_${meal}_dose`]) > 0).map(([meal, time]): Reminder =>
-      ({ id: `novorapid_${meal}`, type: 'insulin', meal, time, route: '/log/insulin?type=novorapid' })),
+      ({ id: `novorapid_${meal}`, type: 'insulin', meal, time: shiftTime(time, NOVORAPID_DELAY_MINUTES), route: `/log/insulin?type=novorapid&meal=${meal}` })),
     ...mealTimes.map(([meal, time]): Reminder =>
-      ({ id: `meal_${meal}`, type: 'meal', meal, time: shiftTime(time, 30), route: `/log/meal?meal=${meal}` })),
-    { id: 'activity_daily' as const, type: 'activity' as const, time: shiftTime(dinner, -90), route: '/log/activity' },
+      ({ id: `meal_${meal}`, type: 'meal', meal, time: shiftTime(time, -MEAL_LEAD_MINUTES), route: `/log/meal?meal=${meal}` })),
+    { id: 'activity_daily' as const, type: 'activity' as const, time: shiftTime(routineMealTime(profile, 'dinner'), -90), route: '/log/activity' },
   ].sort((a, b) => toMinutes(a.time) - toMinutes(b.time))
 }
 
@@ -57,7 +72,7 @@ type TodayEntries = {
   activity: Activity[]
 }
 
-/** How far from the meal a NovoRapid dose still counts as the one for it. */
+/** How far from its reminder a NovoRapid dose still counts as the one for it. */
 const DOSE_WINDOW_MINUTES = 120
 
 /** Whether today's entries already cover a reminder. */

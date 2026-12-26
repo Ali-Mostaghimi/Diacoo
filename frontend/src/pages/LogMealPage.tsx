@@ -7,9 +7,10 @@ import { LogPageHeader } from '../components/LogPageHeader'
 import { useI18n } from '../i18n'
 import { nowTime, shortTime, toMinutes } from '../lib/dates'
 import { shrinkPhoto } from '../lib/photo'
+import { MEAL_LEAD_MINUTES, usualMealTime } from '../lib/schedule'
 import { useEntryForm } from '../lib/useEntryForm'
 import { useAppStore } from '../store/useAppStore'
-import type { Meal } from '../types'
+import type { Meal, Profile } from '../types'
 
 const mealTypes: Array<Meal['meal']> = ['breakfast', 'lunch', 'dinner', 'snack']
 
@@ -21,6 +22,18 @@ function suggestMeal(time: string): Meal['meal'] {
   return 'snack'
 }
 
+/**
+ * Now, or the usual meal time when the form is opened from the reminder just before it.
+ * Saving the earlier time would pull the average, and so the reminder, earlier every day.
+ */
+function startTime(meal: string | null, profile?: Profile) {
+  const now = nowTime()
+  if (!profile || (meal !== 'breakfast' && meal !== 'lunch' && meal !== 'dinner')) return now
+  const usual = usualMealTime(profile, meal)
+  const minutesLeft = toMinutes(usual) - toMinutes(now)
+  return minutesLeft > 0 && minutesLeft <= MEAL_LEAD_MINUTES ? usual : now
+}
+
 /** Matches MAX_UPLOAD_MB on the server. */
 const MAX_PHOTO_MB = 10
 
@@ -28,7 +41,7 @@ export function LogMealPage() {
   const { m, num, t } = useI18n()
   const showToast = useAppStore((state) => state.showToast)
   const [params] = useSearchParams()
-  const [time, setTime] = useState(nowTime)
+  const [time, setTime] = useState(() => startTime(params.get('meal'), useAppStore.getState().user?.profile))
   const [meal, setMeal] = useState<Meal['meal']>(() => mealTypes.find((type) => type === params.get('meal')) ?? suggestMeal(nowTime()))
   const [carbs, setCarbs] = useState(3)
   const [image, setImage] = useState<File | null>(null)

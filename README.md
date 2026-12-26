@@ -40,6 +40,10 @@ and get reminded at the right time of day.
   values, the low/in-range/high split and the average by time of day.
 - **Onboarding** that turns the user's routine and insulin plan into daily
   reminders, editable later from the profile.
+- **Meal reminders that learn**: the reminder to log a meal comes 5 minutes before
+  its average time over the last 14 days, ignoring one-off times. Until a meal has
+  been logged three times, the time from the routine is used. Glucose reminders
+  before and after meals and NovoRapid, 15 minutes after a meal, follow the same time.
 - **Android app** that wraps the web app in a WebView and fires native
   notifications with their own sound for reminders. Meal photos come from the
   camera or the gallery.

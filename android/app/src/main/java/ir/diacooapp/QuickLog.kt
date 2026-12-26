@@ -133,7 +133,11 @@ class QuickLog private constructor(private val state: JSONObject) {
         }
         // An activity is logged when it is over, but its time is when it started.
         val minutesBefore = form.optString("minutesBefore").let { if (it.isEmpty()) 0L else fields.getLong(it) }
-        val now = Date(System.currentTimeMillis() - minutesBefore * 60_000)
+        var at = System.currentTimeMillis() - minutesBefore * 60_000
+        // A meal reminder comes shortly before the meal. Answered right away, the entry gets the meal's time.
+        val dueAfter = form.optLong("dueAfterMinutes")
+        if (dueAfter > 0) at = maxOf(at, payload.triggerEpochMs + dueAfter * 60_000)
+        val now = Date(at)
         // Locale.US keeps Latin digits on phones set to Persian or Arabic.
         fields.put("date", SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now))
         fields.put("time", SimpleDateFormat("HH:mm", Locale.US).format(now))

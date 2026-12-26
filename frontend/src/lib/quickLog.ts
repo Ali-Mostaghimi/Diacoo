@@ -2,7 +2,7 @@ import type { Messages } from '../i18n/messages'
 import { formatNumber, interpolate } from '../i18n'
 import type { Profile, StressEntry } from '../types'
 import { outboxTarget } from './outbox'
-import type { Reminder } from './schedule'
+import { MEAL_LEAD_MINUTES, type Reminder } from './schedule'
 
 /**
  * The questions the Android app asks inside a reminder's notification, so an
@@ -21,6 +21,8 @@ export type QuickLog = {
   fields: Record<string, unknown>
   /** The answer, in minutes, that the entry started before it was logged. */
   minutesBefore?: string
+  /** How long after the reminder the entry is due. Answered earlier, it is saved with the due time. */
+  dueAfterMinutes?: number
   steps: Step[]
   texts: { saved: string; sending: string; undo: string; tooLate: string; failed: string }
 }
@@ -84,6 +86,8 @@ export function buildQuickLog(reminder: Reminder, profile: Profile, m: Messages)
     return {
       ...base,
       fields: { meal: reminder.meal },
+      // Saving the time of the answer would pull the average, and so the reminder, earlier every day.
+      dueAfterMinutes: MEAL_LEAD_MINUTES,
       steps: [{
         name: 'carbs',
         input: 'choice',

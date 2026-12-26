@@ -1,12 +1,16 @@
 import type { QuickLog } from './lib/quickLog'
 import type { Language } from './store/useAppStore'
 
+export type MainMeal = 'breakfast' | 'lunch' | 'dinner'
+
 export type Profile = {
   wake_time: string | null
   sleep_time: string | null
   breakfast_time: string | null
   lunch_time: string | null
   dinner_time: string | null
+  /** The average time of recently logged meals, for meals logged often enough. Read-only. */
+  usual_meal_times?: Partial<Record<MainMeal, string>>
   lantus_time: string | null
   morning_stress_time: string | null
   evening_stress_time: string | null

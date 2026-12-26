@@ -152,6 +152,26 @@ class QuickLogTest {
     }
 
     @Test
+    fun `a meal answered before it is due is saved with the due time, and later with the time of the answer`() {
+        val minute = 60_000L
+        val now = System.currentTimeMillis()
+        fun savedAt(reminderAt: Long): Long {
+            Outbox.reset()
+            val meal = reminder(
+                "meal", "meals", """{"meal":"lunch"}""",
+                """[{"name":"carbs","input":"choice","prompt":"Carbs?","options":[{"value":3,"label":"3"}]}]"""
+            ).copy(triggerEpochMs = reminderAt)
+            meal.quickLog!!.put("dueAfterMinutes", 5)
+            QuickLog.start(meal).answer(context, "3")
+            val fields = outbox.entries().last().fields
+            return java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                .parse("${fields.getString("date")} ${fields.getString("time")}")!!.time
+        }
+        assertEquals(5.0, (savedAt(now) - now) / minute.toDouble(), 1.1)
+        assertEquals(0.0, (savedAt(now - 60 * minute) - now) / minute.toDouble(), 1.1)
+    }
+
+    @Test
     fun `undo is refused once the entry is on its way`() {
         NotificationHelper.showNotification(context, lantus)
         tap(shown.actions[0].actionIntent)

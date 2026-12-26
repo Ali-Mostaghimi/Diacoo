@@ -3,6 +3,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from tracking.meal_times import usual_meal_times
+
 from .models import UserProfile
 
 
@@ -14,6 +16,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 class UserProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
+    usual_meal_times = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
@@ -25,6 +28,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'breakfast_time',
             'lunch_time',
             'dinner_time',
+            'usual_meal_times',
             'lantus_time',
             'morning_stress_time',
             'evening_stress_time',
@@ -39,6 +43,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = ('id', 'user', 'created_at', 'updated_at')
+
+    def get_usual_meal_times(self, profile):
+        return usual_meal_times(profile.user)
 
 
 class UserWithProfileSerializer(UserSerializer):

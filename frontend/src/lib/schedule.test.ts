@@ -8,23 +8,33 @@ describe('buildSchedule', () => {
     const schedule = buildSchedule(makeProfile())
     expect(schedule.map((reminder) => [reminder.id, reminder.time])).toEqual([
       ['glucose_fasting', '07:00'],
-      ['novorapid_breakfast', '08:00'],
-      ['meal_breakfast', '08:30'],
+      ['meal_breakfast', '07:55'],
+      ['novorapid_breakfast', '08:15'],
       ['glucose_after_breakfast', '10:00'],
       ['stress_morning', '10:30'],
       ['glucose_before_lunch', '12:45'],
-      ['novorapid_lunch', '13:00'],
-      ['meal_lunch', '13:30'],
+      ['meal_lunch', '12:55'],
+      ['novorapid_lunch', '13:15'],
       ['glucose_after_lunch', '15:00'],
       ['stress_evening', '18:30'],
       ['activity_daily', '18:30'],
       ['glucose_before_dinner', '19:45'],
-      ['novorapid_dinner', '20:00'],
-      ['meal_dinner', '20:30'],
+      ['meal_dinner', '19:55'],
+      ['novorapid_dinner', '20:15'],
       ['glucose_after_dinner', '22:00'],
       ['lantus_daily', '22:00'],
       ['glucose_bedtime', '23:00'],
     ])
+  })
+
+  it('moves the reminders around a meal to its usual time, and nothing else', () => {
+    const times = (schedule: ReturnType<typeof buildSchedule>) => Object.fromEntries(schedule.map((reminder) => [reminder.id, reminder.time]))
+    const learned = buildSchedule(makeProfile({ usual_meal_times: { lunch: '14:20', dinner: '00:02' } }))
+    expect(times(learned)).toEqual({
+      ...times(buildSchedule(makeProfile())),
+      glucose_before_lunch: '14:05', meal_lunch: '14:15', novorapid_lunch: '14:35', glucose_after_lunch: '16:20',
+      glucose_before_dinner: '23:47', meal_dinner: '23:57', novorapid_dinner: '00:17', glucose_after_dinner: '02:02',
+    })
   })
 
   it('reminds of NovoRapid only for meals with a dose', () => {

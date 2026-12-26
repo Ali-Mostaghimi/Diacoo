@@ -10,9 +10,10 @@ import { useEntryForm } from '../lib/useEntryForm'
 import { useAppStore } from '../store/useAppStore'
 import type { InsulinDose, Profile } from '../types'
 
-/** The user's usual dose for this insulin at this time of day, from their routine. */
-function usualDose(profile: Profile, type: InsulinDose['type'], time: string) {
+/** The user's usual dose for this insulin, for the reminded meal or else at this time of day, from their routine. */
+function usualDose(profile: Profile, type: InsulinDose['type'], time: string, meal: string | null) {
   if (type === 'lantus') return profile.lantus_dose
+  if (meal === 'breakfast' || meal === 'lunch' || meal === 'dinner') return profile[`novorapid_${meal}_dose`]
   const minutes = toMinutes(time)
   if (minutes < 11 * 60) return profile.novorapid_breakfast_dose
   if (minutes < 17 * 60) return profile.novorapid_lunch_dose
@@ -27,7 +28,7 @@ export function LogInsulinPage() {
   // New entries start from the ?type= link and the routine's usual dose.
   const [type, setType] = useState<InsulinDose['type']>(() => (params.get('type') === 'lantus' ? 'lantus' : 'novorapid'))
   const [dose, setDose] = useState(() => {
-    const usual = usualDose(profile, type, nowTime())
+    const usual = usualDose(profile, type, nowTime(), params.get('meal'))
     return usual ? String(Number(usual)) : ''
   })
   const form = useEntryForm('insulin', (entry) => {
@@ -39,7 +40,7 @@ export function LogInsulinPage() {
   function changeType(next: InsulinDose['type']) {
     setType(next)
     if (!form.editing) {
-      const usual = usualDose(profile, next, time)
+      const usual = usualDose(profile, next, time, params.get('meal'))
       if (usual) setDose(String(Number(usual)))
     }
   }
