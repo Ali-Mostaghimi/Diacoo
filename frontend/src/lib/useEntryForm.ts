@@ -5,6 +5,7 @@ import { useAppStore } from '../store/useAppStore'
 import type { EntryByKind, EntryKind } from '../types'
 import { getApiError } from './api'
 import { todayIso } from './dates'
+import { clearAnsweredReminders } from './diacooNative'
 import { newClientId, saveToOutbox } from './outbox'
 import { trackingApi } from './trackingApi'
 
@@ -72,6 +73,8 @@ export function useEntryForm<K extends EntryKind>(kind: K, onLoad: (entry: Entry
         await trackingApi.create(kind, toPayload({ ...entry, client_id: clientId }))
         showToast(successMessage)
       }
+      const { user } = useAppStore.getState()
+      if (user) clearAnsweredReminders(user.profile, m, { [kind]: [entry] })
       navigate('/dashboard')
     } catch (saveError) {
       setError(getApiError(saveError))

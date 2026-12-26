@@ -2,7 +2,7 @@ import type { Messages } from '../i18n/messages'
 import { interpolate } from '../i18n'
 import type { Alarm, Profile } from '../types'
 import { buildQuickLog } from './quickLog'
-import { buildSchedule, nextOccurrence, reminderIds } from './schedule'
+import { buildSchedule, canSkipToday, isReminderDone, nextOccurrence, reminderIds, type Reminder, type TodayEntries } from './schedule'
 
 const FALLBACK_ALARMS_KEY = 'diacoo:fallback-alarms'
 
@@ -41,13 +41,13 @@ export const diacooNative = {
   },
 }
 
-/**
- * Schedules every daily reminder. The Android app repeats them by itself; this
- * runs each time the app opens so they follow changes to the routine.
- */
-export function syncReminders(profile: Profile, m: Messages) {
-  if (!profile.onboarding_completed) return
-  const alarms: Alarm[] = buildSchedule(profile).map((reminder) => ({
+const noEntries: TodayEntries = { glucose: [], stress: [], insulin: [], meal: [], activity: [] }
+
+function toAlarm(reminder: Reminder, profile: Profile, m: Messages, today: TodayEntries): Alarm {
+  const from = new Date()
+  // Already logged, so the next one is tomorrow's.
+  if (canSkipToday(reminder, today)) from.setHours(23, 59, 59, 999)
+  return {
     id: reminder.id,
     type: reminder.type,
     tag: reminder.glucoseTag,
@@ -56,11 +56,41 @@ export function syncReminders(profile: Profile, m: Messages) {
     quickLog: buildQuickLog(reminder, profile, m),
     title: m.app.name,
     body: interpolate(m.reminders.notificationBody, { label: m.reminders[reminder.id] }),
-    triggerEpochMs: nextOccurrence(reminder.time),
-  }))
+    triggerEpochMs: nextOccurrence(reminder.time, from),
+  }
+}
+
+/**
+ * Schedules every daily reminder. The Android app repeats them by itself; this
+ * runs each time the app opens so they follow changes to the routine, and with
+ * today's entries once those are known, to leave out what is already logged.
+ */
+export function syncReminders(profile: Profile, m: Messages, today = noEntries) {
+  if (!profile.onboarding_completed) return
+  const schedule = buildSchedule(profile)
   // Alarms repeat daily, so one that has left the routine has to be stopped.
-  reminderIds.filter((id) => !alarms.some((alarm) => alarm.id === id)).forEach((id) => diacooNative.cancelAlarm(id))
-  diacooNative.scheduleAlarms(alarms)
+  reminderIds.filter((id) => !schedule.some((reminder) => reminder.id === id)).forEach((id) => diacooNative.cancelAlarm(id))
+  clearNotifications(schedule, today)
+  diacooNative.scheduleAlarms(schedule.map((reminder) => toAlarm(reminder, profile, m, today)))
+}
+
+/** Updates only the reminders that a newly saved entry covers. */
+export function clearAnsweredReminders(profile: Profile, m: Messages, entries: Partial<TodayEntries>) {
+  if (!profile.onboarding_completed) return
+  const today = { ...noEntries, ...entries }
+  const answered = clearNotifications(buildSchedule(profile), today)
+  if (answered.length > 0) diacooNative.scheduleAlarms(answered.map((reminder) => toAlarm(reminder, profile, m, today)))
+}
+
+/**
+ * Takes away the notifications of reminders that are already answered, and with them
+ * the number on the app's icon. This also stops their alarms, so those must be set again.
+ */
+function clearNotifications(schedule: Reminder[], today: TodayEntries) {
+  if (!diacooNative.isAvailable()) return []
+  const answered = schedule.filter((reminder) => isReminderDone(reminder, today))
+  answered.forEach((reminder) => diacooNative.cancelAlarm(reminder.id))
+  return answered
 }
 
 /** Removes every reminder of the signed-out user from this device. */

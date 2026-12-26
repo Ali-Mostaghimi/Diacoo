@@ -55,6 +55,22 @@ class ReceiversTest {
     }
 
     @Test
+    fun `logging in the app takes the notification away and leaves the reminder for tomorrow`() {
+        val activity = org.robolectric.Robolectric.buildActivity(MainActivity::class.java).get()
+        val daily = reminder.copy(repeatDaily = true)
+        NotificationHelper.showNotification(context, daily)
+        val bridge = DiacooJavascriptBridge(activity)
+
+        // What the web app sends after an entry is saved. See clearAnsweredReminders.
+        bridge.cancelAlarm(daily.id)
+        bridge.scheduleAlarm("[${daily.toJson()}]")
+
+        assertTrue(shadowOf(notifications).allNotifications.isEmpty())
+        assertEquals(daily.triggerEpochMs, shadowOf(alarms).scheduledAlarms.single().triggerAtTime)
+        assertEquals(daily.id, AlarmStorage.all(context).single().id)
+    }
+
+    @Test
     fun `an unrelated broadcast shows nothing`() {
         AlarmReceiver().onReceive(context, Intent("something.else"))
         assertTrue(shadowOf(notifications).allNotifications.isEmpty())

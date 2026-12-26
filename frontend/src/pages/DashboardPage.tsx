@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { entryKinds } from '../components/entryKinds'
 import { GlucoseChart, type ChartPoint } from '../components/GlucoseChart'
@@ -6,6 +7,7 @@ import { RangeBadge } from '../components/RangeBadge'
 import { SectionCard } from '../components/SectionCard'
 import { useI18n } from '../i18n'
 import { daysAgoIso, nowTime, toMinutes, todayIso } from '../lib/dates'
+import { syncReminders } from '../lib/diacooNative'
 import { average } from '../lib/glucose'
 import { buildSchedule, isReminderDone } from '../lib/schedule'
 import { trackingApi } from '../lib/trackingApi'
@@ -35,6 +37,11 @@ export function DashboardPage() {
   const { m, t, num, time, date } = useI18n()
   const user = useAppStore((state) => state.user)!
   const { data, error, loading, reload } = useLoad(loadDashboard, [])
+
+  // Reminders follow today's entries, also after one was deleted or logged elsewhere.
+  useEffect(() => {
+    if (data) syncReminders(user.profile, m, data)
+  }, [data, user.profile, m])
 
   const today = todayIso()
   const now = toMinutes(nowTime())

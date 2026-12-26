@@ -64,7 +64,7 @@ export function buildSchedule(profile: Profile): Reminder[] {
   ].sort((a, b) => toMinutes(a.time) - toMinutes(b.time))
 }
 
-type TodayEntries = {
+export type TodayEntries = {
   glucose: GlucoseReading[]
   stress: StressEntry[]
   insulin: InsulinDose[]
@@ -87,6 +87,24 @@ export function isReminderDone(reminder: Reminder, today: TodayEntries) {
       && Math.abs(toMinutes(entry.time) - toMinutes(reminder.time)) <= DOSE_WINDOW_MINUTES)
   }
   return today.insulin.some((entry) => entry.type === 'lantus')
+}
+
+/** An entry longer before a reminder than this may belong to the night before, such as a bedtime reading at 00:20. */
+const EARLY_ENTRY_MINUTES = 6 * 60
+
+/**
+ * Whether today's entries make a reminder that is still ahead pointless. Only for
+ * entries that say which reminder they answer: a NovoRapid dose is matched by its
+ * time alone, and a wrong guess would silence a reminder to inject.
+ */
+export function canSkipToday(reminder: Reminder, today: TodayEntries) {
+  const soonBefore = ({ time }: { time: string }) => toMinutes(reminder.time) - toMinutes(time) <= EARLY_ENTRY_MINUTES
+  return ['meal', 'glucose', 'stress'].includes(reminder.type) && isReminderDone(reminder, {
+    ...today,
+    meal: today.meal.filter(soonBefore),
+    glucose: today.glucose.filter(soonBefore),
+    stress: today.stress.filter(soonBefore),
+  })
 }
 
 /** The next time (epoch ms) a daily HH:MM reminder will fire. */

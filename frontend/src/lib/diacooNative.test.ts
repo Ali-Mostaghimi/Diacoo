@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../i18n'
 import { makeProfile } from '../test/fixtures'
-import type { Alarm } from '../types'
-import { clearReminders, diacooNative, syncReminders } from './diacooNative'
+import type { Alarm, GlucoseReading, InsulinDose, Meal } from '../types'
+import { clearAnsweredReminders, clearReminders, diacooNative, syncReminders } from './diacooNative'
 
 const FALLBACK_KEY = 'diacoo:fallback-alarms'
 type Native = NonNullable<typeof window.DiacooNative>
@@ -61,6 +61,60 @@ describe('syncReminders', () => {
     syncReminders(makeProfile(), messages.fa)
     expect(diacooNative.isAvailable()).toBe(false)
     expect(JSON.parse(window.localStorage.getItem(FALLBACK_KEY)!)).toHaveLength(17)
+  })
+})
+
+describe('clearAnsweredReminders', () => {
+  const lunch = { meal: 'lunch', time: '11:50' } as Meal
+
+  it('takes away the notification of a logged entry and keeps its daily reminder', () => {
+    const native = installBridge()
+    vi.setSystemTime(new Date(2026, 5, 10, 13, 5))
+    clearAnsweredReminders(makeProfile(), messages.fa, { meal: [lunch] })
+
+    expect(native.cancelAlarm.mock.calls).toEqual([['meal_lunch']])
+    const alarms: Alarm[] = JSON.parse(native.scheduleAlarm.mock.calls[0][0])
+    expect(alarms).toHaveLength(1)
+    expect(alarms[0]).toMatchObject({ id: 'meal_lunch', repeatDaily: true, triggerEpochMs: new Date(2026, 5, 11, 12, 55).getTime() })
+    expect(native.cancelAlarm.mock.invocationCallOrder[0]).toBeLessThan(native.scheduleAlarm.mock.invocationCallOrder[0])
+  })
+
+  it('moves a reminder that is still ahead to tomorrow when its entry is already logged', () => {
+    const native = installBridge()
+    clearAnsweredReminders(makeProfile(), messages.fa, { meal: [lunch] })
+    const alarms: Alarm[] = JSON.parse(native.scheduleAlarm.mock.calls[0][0])
+    expect(alarms.map((alarm) => [alarm.id, new Date(alarm.triggerEpochMs!)])).toEqual([['meal_lunch', new Date(2026, 5, 11, 12, 55)]])
+  })
+
+  it('leaves reminders alone when nothing covers them', () => {
+    const native = installBridge()
+    clearAnsweredReminders(makeProfile(), messages.fa, { meal: [{ ...lunch, meal: 'snack' }] })
+    expect(native.cancelAlarm).not.toHaveBeenCalled()
+    expect(native.scheduleAlarm).not.toHaveBeenCalled()
+  })
+})
+
+describe("syncReminders with today's entries", () => {
+  const days = (entries: object) => {
+    const native = installBridge()
+    syncReminders(makeProfile(), messages.fa, { glucose: [], stress: [], insulin: [], meal: [], activity: [], ...entries })
+    const alarms: Alarm[] = JSON.parse(native.scheduleAlarm.mock.calls[0][0])
+    expect(alarms).toHaveLength(17)
+    return Object.fromEntries(alarms.map((alarm) => [alarm.id, new Date(alarm.triggerEpochMs!).getDate()]))
+  }
+
+  it('skips today only for what is logged, and comes back when the entry is deleted', () => {
+    expect(days({ meal: [{ meal: 'lunch', time: '11:50' }] })).toMatchObject({ meal_lunch: 11, glucose_before_lunch: 10, meal_dinner: 10 })
+    expect(days({})).toMatchObject({ meal_lunch: 10 })
+  })
+
+  it('never skips an insulin reminder', () => {
+    const insulin = [{ type: 'novorapid', time: '11:30' }, { type: 'lantus', time: '11:30' }] as InsulinDose[]
+    expect(days({ insulin })).toMatchObject({ novorapid_lunch: 10, lantus_daily: 10 })
+  })
+
+  it("keeps tonight's reminder after a bedtime reading from last night", () => {
+    expect(days({ glucose: [{ tag: 'bedtime', time: '00:20' }] as GlucoseReading[] })).toMatchObject({ glucose_bedtime: 10 })
   })
 })
 
